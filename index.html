@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>তেলবাজি — ইন্টার্ন থেকে CEO</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1220;font-family:'Noto Sans Bengali','Hind Siliguri','Segoe UI',system-ui,sans-serif;color:#e8eefc}
+canvas{display:block}
+.panel{position:fixed;background:rgba(10,16,30,.74);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5}
+#stats{top:12px;left:12px;width:270px}
+#mission{top:12px;right:12px;width:310px}
+#help{bottom:12px;left:12px;font-size:12px;opacity:.85;line-height:1.6}
+.sub{opacity:.75;font-size:12px}
+.row{margin-top:6px}
+.bar{height:7px;background:#1f2a44;border-radius:4px;overflow:hidden;margin-top:2px}
+.bar>i{display:block;height:100%}
+.lbl{display:flex;justify-content:space-between;font-size:12px;margin-top:6px}
+#prompt{position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:rgba(10,16,30,.85);padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.2);font-size:15px;display:none;white-space:nowrap}
+#holdbar{position:fixed;bottom:62px;left:50%;transform:translateX(-50%);width:220px;height:8px;background:#1f2a44;border-radius:4px;overflow:hidden;display:none}
+#holdbar>i{display:block;height:100%;width:0;background:#22d3ee}
+#dlg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);width:min(760px,94vw);background:rgba(8,12,24,.93);border:1px solid rgba(255,255,255,.2);border-radius:14px;padding:16px 18px}
+#dlg[hidden]{display:none}
+#dlgName{font-weight:700;color:#7dd3fc;margin-bottom:6px}
+#dlgText{white-space:pre-line;line-height:1.7;margin-bottom:10px}
+#dlgChoices button{display:block;width:100%;text-align:left;margin-top:6px;padding:9px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:#16223d;color:#fff;font:inherit;cursor:pointer}
+#dlgChoices button:hover{background:#22407a}
+#toasts{position:fixed;top:90px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.toast{background:rgba(15,23,42,.92);border:1px solid rgba(255,255,255,.2);padding:8px 14px;border-radius:10px;font-size:14px;max-width:90vw}
+.toast.good{border-color:#34d399}.toast.bad{border-color:#f87171}
+#prompt,#holdbar{pointer-events:none}
+#dlg{z-index:6}
+#touch{position:fixed;inset:0;pointer-events:none;z-index:5}
+#joy{position:absolute;left:18px;bottom:18px;width:132px;height:132px;border-radius:50%;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.3);pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.4);transform:translate(-50%,-50%);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+#tbtns{position:absolute;right:16px;bottom:18px;display:flex;flex-direction:column;gap:10px;pointer-events:auto}
+#tbtns button{width:66px;height:66px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(15,23,42,.65);color:#fff;font:inherit;font-size:20px;font-weight:700;touch-action:none;-webkit-tap-highlight-color:transparent}
+#tbtns button.on{background:#2563eb}
+@media (pointer:coarse){#dlgChoices button{padding:14px 12px;font-size:17px;margin-top:8px}#stats,#mission{font-size:13px}}
+#start{position:fixed;inset:0;background:radial-gradient(circle at 50% 30%,#1d3a6b,#070b14);display:flex;align-items:center;justify-content:center;text-align:center;z-index:10}
+#start .box{max-width:560px;padding:24px}
+#start h1{font-size:38px;margin:0 0 6px}
+#start p{opacity:.85;line-height:1.7}
+.btn{display:inline-block;margin:6px;padding:12px 26px;border-radius:10px;border:0;background:#2563eb;color:#fff;font:inherit;font-size:17px;cursor:pointer}
+.btn.alt{background:#334155}
+</style>
+</head>
+<body>
+<div id="stats" class="panel"></div>
+<div id="mission" class="panel"></div>
+<div id="help" class="panel">
+<b>কন্ট্রোল</b><br>W A S D / অ্যারো = হাঁটা · Shift = দৌড়<br>মাউস (ক্লিক করে লক / ড্র্যাগ) = ক্যামেরা · স্ক্রল = জুম<br>E = কথা/ইন্টার‍্যাকশন (স্টেশনে ধরে রাখুন) · Q = লিফট নিচে<br>ডায়ালগে 1-9 কী বা বাটনে চাপে অপশন বাছুন · NPC-কে "🛢️ তেল মারুন"<br>M = মিউজিক · N = সাউন্ড ইফেক্ট<br>📱 মোবাইল: বাঁয়ে জয়স্টিক, স্ক্রিনে টেনে ক্যামেরা, ডানে E/Q/🏃 বাটন
+</div>
+<div id="prompt"></div>
+<div id="holdbar"><i></i></div>
+<div id="toasts"></div>
+<div id="dlg" hidden><div id="dlgName"></div><div id="dlgText"></div><div id="dlgChoices"></div></div>
+<div id="touch" hidden><div id="joy"><div id="knob"></div></div><div id="tbtns"><button id="tE">E</button><button id="tQ">▼</button><button id="tRun">🏃</button></div></div>
+<div id="start"><div class="box">
+<h1>🛢️ তেলবাজি</h1>
+<p>অফিসে কাজের চেয়ে <b>তেল মারার</b> দাম বেশি! বসের গুণগান গান, সহকর্মীর মন গলান, কার কতটা তেল পছন্দ সেটা ধরতে শিখুন — আর ১১ ধাপ পেরিয়ে হয়ে উঠুন কোম্পানির <b>CEO</b>। 😎</p>
+<div><button class="btn" id="btnNew">নতুন গেম</button><button class="btn alt" id="btnCont" style="display:none">চালিয়ে যান</button></div>
+<p style="font-size:13px;opacity:.65">টিপ: অফিসের সামনের দরজায় E চেপে ভেতরে ঢুকুন — তারপর লিফটে চড়ে ২য় তলায় আপনার বসের কাছ থেকে মিশন নিন। পদ বাড়লে তলা ও বসও বদলাবে! 🏢 ১০ তলা</p>
+</div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+
+/* ================= কনফিগ ================= */
+const H=5, FW=44, FD=30, MONTH_SEC=75, KEY='officeLifeSave_v1', NF=10;
+const UNLOCK=[0,0,2,4,6,7,8,9,10,10];
+const RANKS=['ইন্টার্ন (Intern)','জুনিয়র এক্সিকিউটিভ','এক্সিকিউটিভ','সিনিয়র এক্সিকিউটিভ','টিম লিড','অ্যাসিস্ট্যান্ট ম্যানেজার','ম্যানেজার','সিনিয়র ম্যানেজার','ডিরেক্টর','ভাইস প্রেসিডেন্ট (VP)','সিইও (CEO)'];
+const SAL=[15000,25000,35000,50000,70000,95000,130000,180000,260000,400000,700000];
+const XPREQ=[100,240,420,650,930,1280,1700,2200,2800,3600];
+const FLOOR_NAMES=['১ম তলা — রিসেপশন ও ইন্টার্ন এরিয়া','২য় তলা — HR ও বিভাগীয় প্রধান','৩য় তলা — অ্যাকাউন্টস ও ফাইন্যান্স','৪র্থ তলা — মার্কেটিং টিম','৫ম তলা — সেলস ফ্লোর','৬ষ্ঠ তলা — আইটি ও সাপোর্ট','৭ম তলা — অপারেশনস','৮ম তলা — প্রোডাক্ট ও রিসার্চ','৯ম তলা — মহাব্যবস্থাপক','১০ম তলা — এক্সিকিউটিভ সুইট'];
+const ELEV={x:19,z:11};
+const bn=n=>String(n).replace(/\d/g,d=>'০১২৩৪৫৬৭৮৯'[d]);
+const taka=n=>'৳'+bn(Math.round(n).toLocaleString('en-US'));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const $=id=>document.getElementById(id);
+
+/* ================= সাউন্ড ইঞ্জিন (WebAudio — কোনো ফাইল লাগে না) ================= */
+const SFX=(()=>{
+  let ac=null,master,musicGain,humGain,nb,sfxOn=true,musicOn=true,nextT=0,bar=0;
+  const BEAT=60/96;
+  function init(){
+    if(ac){if(ac.state==='suspended')ac.resume();return;}
+    try{ac=new(window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
+    master=ac.createGain();master.gain.value=0.6;master.connect(ac.destination);
+    musicGain=ac.createGain();musicGain.gain.value=musicOn?0.5:0;musicGain.connect(master);
+    nb=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);
+    const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    // অফিসের হালকা গুঞ্জন
+    const hs=ac.createBufferSource();hs.buffer=nb;hs.loop=true;
+    const hf=ac.createBiquadFilter();hf.type='lowpass';hf.frequency.value=170;
+    humGain=ac.createGain();humGain.gain.value=0.05;hs.connect(hf);hf.connect(humGain);humGain.connect(master);hs.start();
+    nextT=ac.currentTime+0.2;sched();
+    setInterval(ambient,9000);
+  }
+  function tone(f,dur,o={}){
+    if(!ac)return;const{type='sine',vol=.2,when=0,to=null,dest=master}=o;
+    const t=ac.currentTime+Math.max(0,when);
+    const os=ac.createOscillator(),g=ac.createGain();os.type=type;os.frequency.setValueAtTime(f,t);
+    if(to)os.frequency.exponentialRampToValueAtTime(to,t+dur);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    os.connect(g);g.connect(dest);os.start(t);os.stop(t+dur+0.05);
+  }
+  function noise(dur,o={}){
+    if(!ac)return;const{vol=.15,when=0,f=1000,to=null,q=1,type='bandpass',dest=master}=o;
+    const t=ac.currentTime+Math.max(0,when);
+    const s=ac.createBufferSource();s.buffer=nb;s.loop=true;
+    const fl=ac.createBiquadFilter();fl.type=type;fl.Q.value=q;fl.frequency.setValueAtTime(f,t);
+    if(to)fl.frequency.exponentialRampToValueAtTime(to,t+dur);
+    const g=ac.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    s.connect(fl);fl.connect(g);g.connect(dest);s.start(t);s.stop(t+dur+0.05);
+  }
+  const FX={
+    click:()=>tone(900,.06,{type:'square',vol:.07}),
+    // ===== ফানি সাউন্ড =====
+    boing:()=>{tone(180,.5,{vol:.22,to:620});tone(185,.5,{vol:.12,to:640,when:.02});tone(620,.25,{vol:.1,to:300,when:.45});},
+    honk:()=>{tone(240,.18,{type:'square',vol:.14});tone(200,.28,{type:'square',vol:.14,when:.17,to:170});},
+    bonk:()=>{tone(320,.14,{vol:.25,to:70});noise(.04,{vol:.2,f:1200});},
+    squeak:()=>tone(1700,.09,{type:'triangle',vol:.14,to:2800}),
+    pop:()=>tone(700,.07,{vol:.2,to:180}),
+    rimshot:()=>{tone(200,.1,{vol:.25,to:100});tone(160,.1,{vol:.25,to:80,when:.14});noise(.08,{vol:.18,f:1800,when:.3,q:.7});noise(.5,{vol:.14,f:6500,type:'highpass',when:.3,q:.5});},
+    squelch:()=>{noise(.18,{vol:.16,f:250,to:900,q:6});tone(260,.12,{vol:.1,to:520,when:.04});},
+    kaching:()=>{noise(.05,{vol:.18,f:2500,q:3});tone(2093,.5,{vol:.14,when:.08});tone(2637,.6,{vol:.12,when:.14});},
+    open:()=>{tone(520,.08,{type:'triangle',vol:.12});tone(780,.1,{type:'triangle',vol:.12,when:.07});},
+    step:()=>noise(.07,{vol:.14,f:260,type:'lowpass'}),
+    type:()=>noise(.025,{vol:.22,f:3500,q:2}),
+    stepDone:()=>{tone(660,.12,{type:'triangle',vol:.18});tone(990,.18,{type:'triangle',vol:.18,when:.1});},
+    missionDone:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.22,{type:'triangle',vol:.2,when:i*.1})),
+    coin:()=>{tone(1319,.1,{type:'square',vol:.1});tone(1760,.3,{type:'square',vol:.1,when:.09});},
+    fanfare:()=>[523,523,523,659,784,659,784,1047].forEach((f,i)=>tone(f,i>5?.5:.16,{type:'sawtooth',vol:.12,when:i*.14})),
+    elevator:()=>{tone(1200,.5,{vol:.14});tone(900,.6,{vol:.12,when:.35});noise(.9,{vol:.08,f:200,to:500,type:'lowpass',when:.2});},
+    buzz:()=>{tone(130,.25,{type:'square',vol:.12});tone(110,.25,{type:'square',vol:.12,when:.12});},
+    // তেলবাজির সিগনেচার: পিছলে ওঠা স্লাইড-হুইসেল + চপচপ + ঝিলিক
+    oil:()=>{tone(300,.55,{vol:.2,to:1800});noise(.5,{vol:.14,f:300,to:1400,q:4});[1568,2093,2637].forEach((f,i)=>tone(f,.15,{vol:.08,when:.45+i*.08}));},
+    ok:()=>tone(700,.15,{type:'triangle',vol:.15,to:900}),
+    // ব্যর্থ তেল: "ওয়াহ-ওয়াহ-ওয়াহ-ওয়াআআহ"
+    sad:()=>{tone(293,.28,{type:'sawtooth',vol:.12});tone(277,.28,{type:'sawtooth',vol:.12,when:.3});tone(261,.28,{type:'sawtooth',vol:.12,when:.6});tone(233,.9,{type:'sawtooth',vol:.12,when:.9,to:185});}
+  };
+  function play(name){if(!ac||!sfxOn)return;const f=FX[name];if(f)f();}
+  // NPC-র "কথা বলার" শব্দ (বোধগম্য ভাষা ছাড়া চিঁ-চিঁ)
+  function speak(text,pitch=220){
+    if(!ac||!sfxOn)return;const n=Math.min(18,String(text).replace(/\s/g,'').length);
+    for(let i=0;i<n;i++)tone(pitch*(0.85+Math.random()*0.5),.05,{type:'triangle',vol:.08,when:i*.055});
+  }
+  function ambient(){
+    if(!ac||!sfxOn||!running||Math.random()<.4)return;
+    const r=Math.random();
+    if(r<.4){for(let k=0;k<2;k++){tone(880,.12,{type:'square',vol:.05,when:k*.5});tone(1100,.12,{type:'square',vol:.05,when:k*.5+.14});}}
+    else if(r<.7){for(let i=0;i<10;i++)noise(.02,{vol:.06,f:3000+Math.random()*1500,q:2,when:i*(.08+Math.random()*.1)});}
+    else noise(1.2,{vol:.05,f:400,to:250});
+  }
+  // হালকা লোফাই ব্যাকগ্রাউন্ড মিউজিক (Am–F–C–G)
+  const CH=[[110,[220,261.6,329.6]],[87.3,[174.6,220,261.6]],[130.8,[261.6,329.6,392]],[98,[196,246.9,293.7]]];
+  function playBar(t,b){
+    const[root,notes]=CH[b%4],w=t-ac.currentTime,seq=[0,1,2,1,0,1,2,1];
+    seq.forEach((k,i)=>tone(notes[k],.35,{type:'triangle',vol:.22,when:w+i*BEAT/2,dest:musicGain}));
+    tone(root,BEAT*1.8,{vol:.5,when:w,dest:musicGain});tone(root,BEAT*1.8,{vol:.45,when:w+BEAT*2,dest:musicGain});
+    for(let i=1;i<8;i+=2)noise(.03,{vol:.05,f:7000,type:'highpass',when:w+i*BEAT/2,dest:musicGain});
+  }
+  function sched(){
+    if(!ac)return;
+    while(nextT<ac.currentTime+1.5){playBar(nextT,bar++);nextT+=BEAT*4;}
+    setTimeout(sched,400);
+  }
+  function toggleMusic(){musicOn=!musicOn;if(musicGain)musicGain.gain.value=musicOn?0.5:0;return musicOn;}
+  function toggleSfx(){sfxOn=!sfxOn;if(humGain)humGain.gain.value=sfxOn?0.05:0;return sfxOn;}
+  return{init,play,speak,toggleMusic,toggleSfx};
+})();
+
+/* ================= রেন্ডারার ও সিন ================= */
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.05;
+document.body.prepend(renderer.domElement);
+const canvas=renderer.domElement;
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0xa8cdee);
+scene.fog=new THREE.Fog(0xa8cdee,60,260);
+const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,500);
+addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8fa3,0.85));
+const sun=new THREE.DirectionalLight(0xfff1d6,0.7);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:0.5,far:90});
+sun.shadow.bias=-0.0005;
+scene.add(sun,sun.target);
+
+/* ================= টেক্সচার ও ম্যাটেরিয়াল ================= */
+function canvasTex(w,h,draw,rx=1,ry=1){
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d');draw(g,w,h);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  t.repeat.set(rx,ry);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;
+}
+function noiseFill(g,w,h,base,amt){
+  g.fillStyle=base;g.fillRect(0,0,w,h);
+  const id=g.getImageData(0,0,w,h);
+  for(let i=0;i<id.data.length;i+=4){const n=(Math.random()-.5)*amt;id.data[i]+=n;id.data[i+1]+=n;id.data[i+2]+=n;}
+  g.putImageData(id,0,0);
+}
+const carpet=c=>new THREE.MeshStandardMaterial({map:canvasTex(256,256,(g,w,h)=>noiseFill(g,w,h,c,34),FW/3,FD/3),roughness:.95});
+const tileMat=new THREE.MeshStandardMaterial({map:canvasTex(256,256,(g,w,h)=>{
+  for(let y=0;y<2;y++)for(let x=0;x<2;x++){g.fillStyle=(x+y)%2?'#c9ced6':'#dde1e7';g.fillRect(x*128,y*128,128,128);}
+  g.strokeStyle='#8b93a1';g.lineWidth=3;g.strokeRect(0,0,256,256);g.beginPath();g.moveTo(128,0);g.lineTo(128,256);g.moveTo(0,128);g.lineTo(256,128);g.stroke();
+},FW/4,FD/4),roughness:.35,metalness:.05});
+const woodTex=canvasTex(256,256,(g,w,h)=>{noiseFill(g,w,h,'#8a5a35',18);g.globalAlpha=.25;g.fillStyle='#3b2412';for(let i=0;i<40;i++)g.fillRect(0,Math.random()*h,w,1+Math.random()*2);},1,1);
+const mats={
+  wall:new THREE.MeshStandardMaterial({color:0xf2f0ea,roughness:.92}),
+  ceiling:new THREE.MeshStandardMaterial({color:0xfafafa,roughness:1}),
+  glass:new THREE.MeshPhysicalMaterial({color:0x9ad4ff,transparent:true,opacity:.22,roughness:.05,side:THREE.DoubleSide,depthWrite:false}),
+  wood:new THREE.MeshStandardMaterial({map:woodTex,roughness:.6}),
+  wood2:new THREE.MeshStandardMaterial({color:0x4a2f1c,roughness:.5}),
+  metal:new THREE.MeshStandardMaterial({color:0x9ca3af,roughness:.35,metalness:.8}),
+  dark:new THREE.MeshStandardMaterial({color:0x1f2430,roughness:.5,metalness:.2}),
+  white:new THREE.MeshStandardMaterial({color:0xf3f4f6,roughness:.5}),
+  stone:new THREE.MeshStandardMaterial({color:0xd1d5db,roughness:.25,metalness:.1}),
+  fabric:new THREE.MeshStandardMaterial({color:0x334155,roughness:.9}),
+  fabric2:new THREE.MeshStandardMaterial({color:0x7c3a2d,roughness:.85}),
+  leather:new THREE.MeshStandardMaterial({color:0x111111,roughness:.4}),
+  screen:new THREE.MeshStandardMaterial({color:0x0b3a6b,emissive:0x2b7fff,emissiveIntensity:1.1,roughness:.3}),
+  panel:new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff3d6,emissiveIntensity:2.2}),
+  pad:new THREE.MeshStandardMaterial({color:0x0e7490,emissive:0x22d3ee,emissiveIntensity:1.4,roughness:.3}),
+  pot:new THREE.MeshStandardMaterial({color:0x8b4513,roughness:.8}),
+  leaf:new THREE.MeshStandardMaterial({color:0x2f8f46,roughness:.8}),
+  carpets:['#55627a','#6b5b4d','#3d4a3f','#4d3d5c','#3d5c52','#5c4d3d','#3d4a5c','#5c3d4a','#2f3b4f','#4a4440'].map(cc=>carpet(cc))
+};
+
+/* শহরের স্কাইলাইন */
+{
+  const wt=canvasTex(128,256,(g,w,h)=>{g.fillStyle='#2b3342';g.fillRect(0,0,w,h);for(let y=6;y<h;y+=14)for(let x=6;x<w;x+=14){g.fillStyle=Math.random()>.55?'#ffd98a':'#3b4458';g.fillRect(x,y,7,8);}},1,2);
+  const bm=new THREE.MeshStandardMaterial({map:wt,emissiveMap:wt,emissive:0xffffff,emissiveIntensity:.35,roughness:.7});
+  for(let i=0;i<90;i++){
+    const a=Math.random()*Math.PI*2,r=45+Math.random()*110,h=12+Math.random()*60,w=6+Math.random()*10;
+    const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),bm);b.position.set(Math.cos(a)*r,h/2-0.1,Math.sin(a)*r);scene.add(b);
+  }
+  const gr=new THREE.Mesh(new THREE.PlaneGeometry(700,700),new THREE.MeshStandardMaterial({color:0x3a3f45,roughness:1}));
+  gr.rotation.x=-Math.PI/2;gr.position.y=-0.1;scene.add(gr);
+}
+
+/* ================= বিল্ডার হেল্পার ================= */
+const floors=[];const STATIONS=[];const NPCS=[];const DECO=[];
+function box(c,w,h,d,x,y,z,mat,collide=false,shadow=true){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  m.position.set(x,y+h/2,z);m.castShadow=shadow;m.receiveShadow=true;c.g.add(m);
+  if(collide)c.col.push({x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2});
+  return m;
+}
+function cyl(c,r,h,x,y,z,mat,seg=16){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),mat);
+  m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;c.g.add(m);return m;
+}
+function label(text,sub){
+  const cv=document.createElement('canvas');cv.width=512;cv.height=sub?150:100;
+  const g=cv.getContext('2d');
+  g.fillStyle='rgba(8,12,24,.7)';g.beginPath();g.roundRect(4,4,504,cv.height-8,22);g.fill();
+  g.fillStyle='#fff';g.textAlign='center';g.font='bold 44px "Noto Sans Bengali","Hind Siliguri",sans-serif';
+  g.fillText(text,256,sub?60:66);
+  if(sub){g.fillStyle='#7dd3fc';g.font='32px "Noto Sans Bengali","Hind Siliguri",sans-serif';g.fillText(sub,256,115);}
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true}));
+  s.scale.set(2.6,sub?0.76:0.5,1);return s;
+}
+function glassBox(c,w,d,x,z,h=3.2){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mats.glass);m.position.set(x,h/2,z);c.g.add(m);
+  box(c,w,0.08,d,x,h,z,mats.dark,false,false);
+  c.col.push({x1:x-Math.max(w,.2)/2,x2:x+Math.max(w,.2)/2,z1:z-Math.max(d,.2)/2,z2:z+Math.max(d,.2)/2});
+}
+function room(c,cx,cz,w,d,rug,name){
+  glassBox(c,w,0.12,cx,cz-d/2);
+  glassBox(c,0.12,d,cx-w/2,cz);glassBox(c,0.12,d,cx+w/2,cz);
+  const seg=(w-2.6)/2;
+  glassBox(c,seg,0.12,cx-w/2+seg/2,cz+d/2);glassBox(c,seg,0.12,cx+w/2-seg/2,cz+d/2);
+  const r=new THREE.Mesh(new THREE.PlaneGeometry(w-.6,d-.6),new THREE.MeshStandardMaterial({color:rug,roughness:1}));
+  r.rotation.x=-Math.PI/2;r.position.set(cx,0.012,cz);r.receiveShadow=true;c.g.add(r);
+  if(name){const l=label(name);l.position.set(cx,3.7,cz+d/2);c.g.add(l);}
+}
+function desk(c,fi,x,z,tag){
+  box(c,1.8,0.06,0.9,x,0.72,z,mats.wood);
+  box(c,0.05,0.72,0.8,x-0.85,0,z,mats.metal);box(c,0.05,0.72,0.8,x+0.85,0,z,mats.metal);
+  c.col.push({x1:x-0.95,x2:x+0.95,z1:z-0.5,z2:z+0.5});
+  box(c,0.12,0.2,0.1,x,0.78,z-0.2,mats.dark);
+  box(c,0.62,0.38,0.03,x,0.98,z-0.2,mats.dark);
+  box(c,0.56,0.32,0.01,x,1.01,z-0.18,mats.screen,false,false);
+  box(c,0.45,0.02,0.15,x,0.78,z+0.12,mats.dark);
+  box(c,0.5,0.07,0.5,x,0.45,z+0.85,mats.fabric);
+  box(c,0.5,0.5,0.06,x,0.52,z+1.1,mats.fabric);
+  cyl(c,0.04,0.45,x,0,z+0.85,mats.metal);
+  STATIONS.push({id:`f${fi}_${tag}`,floor:fi,x,z:z+1.9,label:'ডেস্ক'});
+}
+function printer(c,fi,x,z,tag){
+  box(c,1.1,0.8,0.6,x,0,z,mats.white,true);box(c,0.8,0.3,0.5,x,0.8,z,mats.metal);
+  const l=label('প্রিন্টার');l.position.set(x,1.7,z);c.g.add(l);
+  STATIONS.push({id:`f${fi}_${tag}`,floor:fi,x,z:z+1.5,label:'প্রিন্টার'});
+}
+function plant(c,x,z){
+  cyl(c,0.3,0.5,x,0,z,mats.pot);
+  const m=new THREE.Mesh(new THREE.IcosahedronGeometry(0.5,1),mats.leaf);m.position.set(x,1.0,z);m.castShadow=true;c.g.add(m);
+  c.col.push({x1:x-.35,x2:x+.35,z1:z-.35,z2:z+.35});
+}
+function sofa(c,x,z,mat=mats.fabric2){
+  box(c,2.4,0.45,0.9,x,0,z,mat,true);box(c,2.4,0.55,0.2,x,0.45,z-0.35,mat);
+  box(c,0.2,0.3,0.9,x-1.1,0.45,z,mat);box(c,0.2,0.3,0.9,x+1.1,0.45,z,mat);
+}
+function longTable(c,x,z,w,d){
+  box(c,w,0.08,d,x,0.74,z,mats.wood2,false);
+  box(c,w-0.8,0.74,0.25,x,0,z,mats.wood2,true);
+  for(let i=-Math.floor(w/2.4)+0;i<=Math.floor(w/2.4);i++){
+    box(c,0.5,0.45,0.5,x+i*1.2,0,z+d/2+0.5,mats.fabric);box(c,0.5,0.45,0.5,x+i*1.2,0,z-d/2-0.5,mats.fabric);
+  }
+}
+
+/* ================= মানুষ (প্লেয়ার/NPC) ================= */
+function makeHuman({shirt=0x3b82f6,pants=0x1f2937,skin=0xf1c27d,hair=0x1a1a1a,tie=null,longHair=false,glasses=false,bald=false,scale=1}={}){
+  const g=new THREE.Group();
+  const m=col=>new THREE.MeshStandardMaterial({color:col,roughness:.72});
+  g.rotation.order='YXZ';
+  const add=(mesh,parent=g)=>{mesh.castShadow=true;parent.add(mesh);return mesh;};
+  // হিপ ও ধড়
+  add(new THREE.Mesh(new THREE.BoxGeometry(.4,.24,.25),m(pants))).position.y=1.0;
+  const torso=add(new THREE.Mesh(new THREE.BoxGeometry(.42,.44,.24),m(shirt)));torso.position.y=1.34;
+  add(new THREE.Mesh(new THREE.BoxGeometry(.5,.12,.27),m(shirt))).position.y=1.56;
+  add(new THREE.Mesh(new THREE.CylinderGeometry(.065,.075,.12,10),m(skin))).position.y=1.65;
+  // মাথা (গলাসহ প্রাকৃতিক অনুপাত)
+  const head=add(new THREE.Mesh(new THREE.SphereGeometry(.15,20,14),m(skin)));head.position.y=1.81;head.scale.set(.92,1.06,.96);
+  add(new THREE.Mesh(new THREE.BoxGeometry(.045,.07,.06),m(skin))).position.set(0,1.79,.14);
+  for(const s of[-1,1])add(new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),m(skin))).position.set(s*.143,1.82,0);
+  const eyeM=m(0x141414),browM=m(hair);
+  for(const s of[-1,1]){
+    add(new THREE.Mesh(new THREE.SphereGeometry(.019,10,8),eyeM)).position.set(s*.055,1.835,.128);
+    add(new THREE.Mesh(new THREE.BoxGeometry(.06,.014,.02),browM)).position.set(s*.055,1.875,.132);
+  }
+  if(glasses){
+    const fm=m(0x222222);
+    for(const s of[-1,1])add(new THREE.Mesh(new THREE.TorusGeometry(.036,.007,8,18),fm)).position.set(s*.055,1.835,.14);
+    add(new THREE.Mesh(new THREE.BoxGeometry(.05,.007,.01),fm)).position.set(0,1.84,.145);
+  }
+  // চুল
+  if(!bald){
+    const h=add(new THREE.Mesh(new THREE.SphereGeometry(.163,20,14,0,Math.PI*2,0,Math.PI*.5),m(hair)));h.position.set(0,1.815,-.008);h.scale.set(.95,1.05,.98);
+    if(longHair){
+      add(new THREE.Mesh(new THREE.BoxGeometry(.26,.42,.09),m(hair))).position.set(0,1.6,-.14);
+      for(const s of[-1,1])add(new THREE.Mesh(new THREE.BoxGeometry(.07,.3,.12),m(hair))).position.set(s*.15,1.68,-.06);
+    }
+  }
+  if(tie)add(new THREE.Mesh(new THREE.BoxGeometry(.075,.32,.02),m(tie))).position.set(0,1.34,.135);
+  add(new THREE.Mesh(new THREE.BoxGeometry(.09,.12,.012),m(0xf3f4f6))).position.set(.14,1.42,.13);
+  const limb=(r,len,col,x,y,shoe)=>{
+    const p=new THREE.Group();p.position.set(x,y,0);
+    const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,4,10),m(col));mesh.position.y=-len/2-r*.6;mesh.castShadow=true;p.add(mesh);
+    if(shoe){const s=new THREE.Mesh(new THREE.BoxGeometry(.17,.09,.3),m(0x141414));s.position.set(0,-len-r*1.2+.03,.05);s.castShadow=true;p.add(s);}
+    g.add(p);return p;
+  };
+  g.userData={legL:limb(.085,.58,pants,-.12,1.0,true),legR:limb(.085,.58,pants,.12,1.0,true),
+              armL:limb(.055,.4,shirt,-.27,1.56,false),armR:limb(.055,.4,shirt,.27,1.56,false)};
+  g.scale.setScalar(scale);
+  return g;
+}
+const FLAT_LINES=['স্যার, আপনি তো অফিসের সূর্য! ☀️','ওয়াহ স্যার ওয়াহ! কী বুদ্ধি! 🤩','আপনার মতো লিডার হয় না! 👏','স্যার, আজ আপনাকে দারুণ লাগছে! ✨','আপনি না থাকলে অফিস অচল! 🙏','স্যার, চা এনে দেব? ☕','আপনার পায়ের ধুলো... থাক, জুতো? 😅'];
+const _bt=new Map();
+function bubbleTex(text){
+  if(_bt.has(text))return _bt.get(text);
+  const cv=document.createElement('canvas');cv.width=720;cv.height=144;const g=cv.getContext('2d');
+  g.fillStyle='rgba(255,255,255,.96)';g.strokeStyle='#d4a017';g.lineWidth=6;
+  g.beginPath();g.roundRect(6,6,708,118,36);g.fill();g.stroke();
+  g.fillStyle='#1f2937';g.textAlign='center';g.font='bold 44px "Noto Sans Bengali","Hind Siliguri",sans-serif';
+  g.fillText(text,360,80);
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;_bt.set(text,t);return t;
+}
+// beh: work = টাইপ করছে · patrol = হাঁটা/দৌড় · flatter = ঝুঁকে হাত কচলে তেল মারছে · idle
+const NPC_META={
+  rina:{voice:380,taste:'moderate',beh:'work'},
+  karim:{voice:200,taste:'heavy',beh:'patrol',route:[{x:-14,z:-4.5},{x:1.5,z:-4.5}]},
+  sumon:{voice:240,taste:'subtle',beh:'flatter'},
+  tanvir:{voice:260,taste:'moderate',beh:'patrol',route:[{x:-12,z:5.2},{x:8,z:5.2}]},
+  farzana:{voice:320,taste:'subtle',beh:'work'},
+  rahman:{voice:120,taste:'heavy',beh:'work'},
+  nadia:{voice:340,taste:'subtle',beh:'patrol',route:[{x:-5.5,z:-2},{x:-5.5,z:4.5}]},
+  chairman:{voice:90,taste:'moderate',beh:'idle'}
+};
+const FIRST_M=['রফিক','জামাল','শাহিন','আরিফ','ইমরান','সাজিদ','নাঈম','মনির','সোহেল','ফারুক','জসিম','রনি','সাকিব','লিটু','বাবু','টিটু','পারভেজ','শামসু'];
+const FIRST_F=['মিতু','শারমিন','রুমানা','পূর্ণিমা','নুসরাত','সাদিয়া','লাবণ্য','তিশা','অন্তরা','রিয়া','মৌসুমী','জলি','পায়েল','মাহিয়া','শিরিন','রুমকি'];
+const LAST=['ইসলাম','হোসেন','মিয়া','উদ্দিন','আহমেদ','সাহা','দাস','বিশ্বাস','খান','সরকার','তালুকদার','আলী'];
+const SKINS=[0xf1c27d,0xe0ac69,0xc68642,0x8d5524,0xffdbac];
+const SHIRTS=[0x2563eb,0x16a34a,0xea580c,0x7c3aed,0x0ea5e9,0xdc2626,0x059669,0xd97706,0x4f46e5,0xdb2777,0x14b8a6,0x64748b];
+const TIEC=[0x1d4ed8,0xb91c1c,0x16a34a,0xd4af37,0x7c3aed];
+const DEPT_TITLES=['সহকারী','জুনিয়র অফিসার','এক্সিকিউটিভ','অ্যানালিস্ট','সমন্বয়ক','রিপোর্টিং অফিসার'];
+const usedNames=new Set(['রিনা','করিম','সুমন','তানভীর','ফারজানা','রহমান','নাদিয়া','চৌধুরী','পল্টু','বাবুল','মিঠু','জামাল','পূর্ণিমা']);
+function freeSpot(fi){
+  for(let t=0;t<40;t++){
+    const x=-19+Math.random()*38,z=-12.5+Math.random()*26;
+    if(Math.abs(x-ELEV.x)<2.4&&Math.abs(z-ELEV.z)<2.4)continue;
+    let ok=true;
+    for(const b of floors[fi].col)if(x>b.x1-.7&&x<b.x2+.7&&z>b.z1-.7&&z<b.z2+.7){ok=false;break;}
+    if(ok)return{x,z};
+  }
+  return{x:-18+Math.random()*6,z:12+Math.random()*2};
+}
+function genNPC(fi,dept,count){
+  for(let i=0;i<count;i++){
+    const female=Math.random()<.45;
+    let name;do{name=(female?pick(FIRST_F):pick(FIRST_M))+' '+pick(LAST);}while(usedNames.has(name));usedNames.add(name);
+    const beh=pick(['work','work','work','patrol','flatter']);
+    const pos=freeSpot(fi);
+    const route=beh==='patrol'?(Math.random()<.5?[{x:-13,z:12.4},{x:13,z:12.4}]:[{x:-19.5,z:-11},{x:-19.5,z:11}]):undefined;
+    addNPC({id:`g${fi}_${usedNames.size}`,gen:true,role:'coworker',floor:fi,name,
+      title:`${dept} ${pick(DEPT_TITLES)}`,x:pos.x,z:pos.z,rot:Math.random()*Math.PI*2,beh,speed:1.2+Math.random()*.4,route,
+      look:{shirt:pick(SHIRTS),pants:pick([0x1f2937,0x374151,0x0f172a,0x334155]),skin:pick(SKINS),hair:pick([0x111111,0x2a1b12,0x3b2f2f,0x1a1a1a,0x4a3728]),
+        tie:!female&&Math.random()<.3?pick(TIEC):null,longHair:female&&Math.random()<.85,glasses:Math.random()<.22,bald:!female&&Math.random()<.07,scale:.95+Math.random()*.12}});
+  }
+}
+function addNPC(def){
+  let meta=NPC_META[def.id]||{};
+  if(def.gen)meta={voice:(def.look.longHair?300+Math.random()*120:110+Math.random()*180),taste:pick(['subtle','moderate','heavy']),beh:def.beh||'work'};
+  const c=floors[def.floor];const mesh=makeHuman(def.look);
+  mesh.position.set(def.x,0,def.z);mesh.rotation.y=def.rot||0;c.g.add(mesh);
+  const lb=label(def.name,def.title);lb.position.set(0,2.2,0);mesh.add(lb);
+  const n={...def,...meta,mesh,cd:0,fcd:0,baseRot:def.rot||0,wp:0,wait:Math.random()*2,ph:Math.random()*6,
+           speed:def.speed||1.3,bt:Math.random()*3,li:Math.floor(Math.random()*FLAT_LINES.length)};
+  if(def.deco)DECO.push(n);
+  else{n.colRef={x1:def.x-.35,x2:def.x+.35,z1:def.z-.35,z2:def.z+.35};c.col.push(n.colRef);NPCS.push(n);}
+  if(n.beh==='flatter'){
+    const b=new THREE.Sprite(new THREE.SpriteMaterial({map:bubbleTex(FLAT_LINES[n.li]),transparent:true}));
+    b.scale.set(3.6,0.72,1);b.position.set(0,2.95,0);mesh.add(b);n.bubble=b;
+  }
+}
+
+/* ================= ফ্লোর তৈরি ================= */
+function buildFloor(i){
+  const g=new THREE.Group();g.position.y=i*H;scene.add(g);
+  const c={g,col:[]};floors[i]=c;
+  const fm=new THREE.Mesh(new THREE.PlaneGeometry(FW,FD),i===0?tileMat:mats.carpets[i]);
+  fm.rotation.x=-Math.PI/2;fm.receiveShadow=true;g.add(fm);
+  const cm=new THREE.Mesh(new THREE.PlaneGeometry(FW,FD),mats.ceiling);cm.rotation.x=Math.PI/2;cm.position.y=H;g.add(cm);
+  for(let x=-18;x<=18;x+=9)for(let z=-10;z<=10;z+=10){
+    const p=new THREE.Mesh(new THREE.BoxGeometry(3,0.08,1),mats.panel);p.position.set(x,H-0.05,z);g.add(p);
+  }
+  for(const [x,z] of [[-14,-6],[0,-6],[14,-6],[-14,8],[0,8],[14,8]]){
+    const l=new THREE.PointLight(0xfff0d8,42,0,2);l.position.set(x,H-0.8,z);g.add(l);
+  }
+  // বাইরের দেয়াল + জানালা
+  const wall=(x,z,w,d)=>{
+    box(c,w,1,d,x,0,z,mats.wall);box(c,w,H-4,d,x,4,z,mats.wall);
+    const gl=new THREE.Mesh(new THREE.BoxGeometry(w>d?w:0.1,3,w>d?0.1:d),mats.glass);gl.position.set(x,2.5,z);g.add(gl);
+  };
+  wall(0,-FD/2,FW,0.3);wall(-FW/2,0,0.3,FD);wall(FW/2,0,0.3,FD);
+  if(i===0){
+    box(c,18.6,H,0.3,-12.7,0,FD/2,mats.wall);box(c,22.6,H,0.3,10.7,0,FD/2,mats.wall);box(c,2.8,H-3,0.3,-2,3,FD/2,mats.wall);
+  }else wall(0,FD/2,FW,0.3);
+  for(let x=-20;x<=20;x+=8){box(c,0.6,H,0.6,x,0,-FD/2+0.2,mats.wall);box(c,0.6,H,0.6,x,0,FD/2-0.2,mats.wall);}
+  for(const z of[-12,0,12]){box(c,0.6,H,0.6,-FW/2+0.2,0,z,mats.wall);box(c,0.6,H,0.6,FW/2-0.2,0,z,mats.wall);}
+  // লিফট
+  const pad=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,0.1,32),mats.pad);pad.position.set(ELEV.x,0.05,ELEV.z);g.add(pad);
+  const ll=label('লিফট ▲▼');ll.position.set(ELEV.x,3.9,ELEV.z+1.6);g.add(ll);
+  c.col.push({x1:ELEV.x-1.8,x2:ELEV.x-1.4,z1:ELEV.z-1.7,z2:ELEV.z+1.7},
+             {x1:ELEV.x+1.4,x2:ELEV.x+1.8,z1:ELEV.z-1.7,z2:ELEV.z+1.7},
+             {x1:ELEV.x-1.8,x2:ELEV.x+1.8,z1:ELEV.z+1.4,z2:ELEV.z+1.8});
+  return c;
+}
+function deskRows(c,fi,xs,zs){let n=0;for(const z of zs)for(const x of xs)desk(c,fi,x,z,'d'+(n++));}
+
+function furnish0(c){
+  box(c,4.4,1.05,1.0,-2,0,11,mats.wood2,true);box(c,4.6,0.08,1.2,-2,1.05,11,mats.stone);
+  const rl=label('রিসেপশন');rl.position.set(-2,2.3,11);c.g.add(rl);
+  box(c,0.5,0.3,0.03,-3,1.13,11.2,mats.dark);
+  addNPC({id:'rina',name:'রিনা',title:'রিসেপশনিস্ট',role:'coworker',floor:0,x:-2,z:12.7,rot:Math.PI,look:{shirt:0xc026d3,pants:0x1f2937,hair:0x111111,longHair:true}});
+  // প্যান্ট্রি
+  box(c,6,0.9,0.7,-16,0,13.5,mats.wood2,true);box(c,6.2,0.06,0.8,-16,0.9,13.5,mats.stone);
+  box(c,0.9,1.8,0.8,-20,0,13.5,mats.white,true);box(c,0.35,0.45,0.3,-15,0.96,13.5,mats.dark);
+  const pl=label('প্যান্ট্রি ☕');pl.position.set(-16,2.4,13.5);c.g.add(pl);
+  sofa(c,8,13.3);sofa(c,12.5,13.3,mats.fabric);
+  box(c,1.2,0.4,0.7,10.2,0,11.3,mats.stone,false);
+  box(c,1.1,1.7,0.8,5,0,13.6,mats.dark,true);box(c,0.9,0.5,0.55,5,1.7,13.6,mats.metal);
+  box(c,0.6,0.25,0.4,5,0.95,13.25,mats.white);
+  const cfl=label('কফি কর্নার ☕');cfl.position.set(5,2.6,13.6);c.g.add(cfl);
+  STATIONS.push({id:'f0_coffee',floor:0,x:5,z:12.7,label:'কফি মেশিন'});
+  STATIONS.push({id:'f0_rec',floor:0,x:2.5,z:12.3,label:'রিসেপশন'});
+  deskRows(c,0,[-16,-8,0,8,16],[-9,-1]);
+  addNPC({id:'karim',name:'করিম',title:'সিনিয়র কলিগ',role:'coworker',floor:0,x:-12,z:-4.8,rot:Math.PI/2,look:{shirt:0x16a34a,pants:0x374151,hair:0x2a1b12}});
+  addNPC({id:'sumon',name:'সুমন',title:'প্রতিদ্বন্দ্বী কলিগ',role:'coworker',floor:0,x:4,z:-4.8,rot:-Math.PI/2,look:{shirt:0xea580c,pants:0x111827,hair:0x111111,tie:0x1d4ed8}});
+  addNPC({deco:true,id:'d0a',name:'চামচা পল্টু',title:'তেলের ড্রাম 🛢️',role:'deco',floor:0,x:-5.2,z:9.6,rot:0.8,beh:'flatter',look:{shirt:0xfacc15,pants:0x374151,hair:0x111111,tie:0x16a34a}});
+  addNPC({deco:true,id:'d0b',name:'পিয়ন কাশেম',title:'দৌড়বিদ চা-ওয়ালা ☕',role:'deco',floor:0,x:-10,z:6,rot:0,beh:'patrol',speed:2.8,route:[{x:-12,z:6},{x:12,z:6}],look:{shirt:0x94a3b8,pants:0x1f2937,hair:0x333333}});
+  printer(c,0,19,-12,'p1');printer(c,0,-19,-12,'p2');
+  genNPC(0,'ইন্টার্ন',8);
+  for(const [x,z] of [[-20,-13],[20,-13],[-20,6],[20,6],[0,-13]])plant(c,x,z);
+}
+function furnish1(c){
+  room(c,-14,-9,10,8,0x3a5f7d,'HR বিভাগ');
+  box(c,3,0.1,1.2,-14,0.75,-9,mats.wood2,true);box(c,0.5,0.3,0.03,-14,0.85,-8.7,mats.dark);
+  box(c,0.6,0.5,0.6,-14,0,-11.6,mats.leather);
+  addNPC({id:'farzana',name:'মিস ফারজানা',title:'HR ম্যানেজার',role:'hr',floor:1,x:-14,z:-10.6,rot:0,look:{shirt:0x0ea5e9,pants:0x1e293b,hair:0x3b1d0e,longHair:true}});
+  room(c,0,-9,12,8,0x555555,'মিটিং রুম');longTable(c,0,-9,7,1.4);
+  room(c,14,-9,10,8,0x6b2d2d,'ম্যানেজারের অফিস');
+  box(c,3,0.1,1.2,14,0.75,-9,mats.wood2,true);box(c,0.6,0.5,0.6,14,0,-11.6,mats.leather);
+  box(c,6,2.0,0.4,14,0,-12.8,mats.wood2,false);
+  addNPC({id:'rahman',name:'মি. রহমান',title:'বিভাগীয় প্রধান',role:'boss',floor:1,x:14,z:-10.6,rot:0,tier:[0,1],look:{shirt:0x111827,pants:0x0f172a,hair:0x6b6b6b,tie:0xb91c1c,glasses:true}});
+  deskRows(c,1,[-16,-8,0,8],[1,8]);
+  addNPC({id:'tanvir',name:'তানভীর',title:'টিম লিড',role:'coworker',floor:1,x:-4,z:4.8,rot:Math.PI/2,look:{shirt:0x7c3aed,pants:0x1f2937,hair:0x1a1a1a,tie:0xfacc15}});
+  addNPC({deco:true,id:'d1a',name:'চামচা বাবলু',title:'তেলের ড্রাম 🛢️',role:'deco',floor:1,x:12.2,z:-7.6,rot:2.6,beh:'flatter',look:{shirt:0xf97316,pants:0x1f2937,hair:0x222222,tie:0x7c3aed}});
+  addNPC({deco:true,id:'d1b',name:'অফিস বয় জামাল',title:'দৌড়বিদ ফাইল-বাহক 📁',role:'deco',floor:1,x:-14,z:10.9,rot:0,beh:'patrol',speed:2.8,route:[{x:-14,z:10.9},{x:10,z:10.9}],look:{shirt:0x60a5fa,pants:0x374151,hair:0x111111}});
+  printer(c,1,-19,12,'p1');printer(c,1,3,12.2,'p2');
+  genNPC(1,'ম্যানেজমেন্ট',6);
+  sofa(c,13,2);
+  for(const [x,z] of [[-20,-13],[20,-13],[20,6],[-5,-13]])plant(c,x,z);
+}
+function furnish2(c){
+  room(c,0,-9,14,9,0x2f3b4f,'সিইও সুইট');
+  box(c,3.4,0.1,1.5,0,0.8,-9.6,mats.wood2,true);box(c,3.2,0.7,1.3,0,0,-9.6,mats.wood2,false);
+  box(c,0.7,0.6,0.7,0,0,-11.4,mats.leather);box(c,0.7,0.8,0.1,0,0.6,-11.75,mats.leather);
+  box(c,12,2.2,0.4,0,0,-13.1,mats.wood2,false);
+  room(c,-14,-9,10,8,0x444444,'বোর্ডরুম');longTable(c,-14,-9,7,1.6);
+  STATIONS.push({id:'f2_board',floor:2,x:-14,z:-6.6,label:'মিটিং টেবিল'});
+  room(c,14.5,-9,9,8,0x3d3d5c,'চেয়ারম্যানের রুম');
+  box(c,3,0.1,1.2,14.5,0.75,-9,mats.wood2,true);box(c,0.6,0.5,0.6,14.5,0,-11.6,mats.leather);
+  addNPC({id:'nadia',name:'নাদিয়া',title:'এক্সিকিউটিভ সেক্রেটারি',role:'coworker',floor:2,x:-6,z:-2,rot:Math.PI/2,look:{shirt:0xe11d48,pants:0x111827,hair:0x111111,longHair:true}});
+  deskRows(c,2,[-8,0,8],[2,8]);
+  addNPC({deco:true,id:'d2a',name:'চামচা মিঠু',title:'তেলের ড্রাম 🛢️',role:'deco',floor:2,x:12.6,z:-7.6,rot:2.58,beh:'flatter',look:{shirt:0x14b8a6,pants:0x111827,hair:0x2a1b12,tie:0xdc2626}});
+  addNPC({deco:true,id:'d2b',name:'অ্যাসিস্ট্যান্ট রুবেল',title:'দৌড়বিদ কফি-বাহক ☕',role:'deco',floor:2,x:-4,z:5.2,rot:0,beh:'patrol',speed:2.8,route:[{x:-4,z:5.2},{x:12,z:5.2}],look:{shirt:0xa78bfa,pants:0x1f2937,hair:0x111111}});
+  printer(c,2,-19,12,'p1');printer(c,2,19,-1,'p2');
+  genNPC(2,'অ্যাকাউন্টস',5);
+  sofa(c,-13,12.5);sofa(c,-8,12.5,mats.fabric);
+  for(const [x,z] of [[-20,-13],[20,-13],[-20,5],[20,5]])plant(c,x,z);
+}
+/* ================= তলা ৩-৯: বিভাগীয় ফ্লোর + পদ-অনুযায়ী বস ================= */
+const FLOORS_CFG={
+ 2:{dept:'অ্যাকাউন্টস',rug1:0x3a5f7d,rug2:0x6b2d2d,cnt:6,
+    boss:{id:'sultana',name:'মিসেস সুলতানা',title:'অ্যাকাউন্টস প্রধান',tier:[2,3],look:{shirt:0x0e7490,pants:0x1e293b,hair:0x2a1b12,longHair:true,glasses:true}}},
+ 3:{dept:'মার্কেটিং',rug1:0x5c4d3d,rug2:0x3d5c52,cnt:6,
+    boss:{id:'alam',name:'মি. আলম',title:'মার্কেটিং প্রধান',tier:[4,5],look:{shirt:0x7c3aed,pants:0x1f2937,hair:0x1a1a1a,tie:0xfacc15}}},
+ 4:{dept:'সেলস',rug1:0x3d5c52,rug2:0x4d3d5c,cnt:7,
+    boss:{id:'nafisa',name:'মিস নাফিসা',title:'সেলস প্রধান',tier:[6,6],look:{shirt:0xdb2777,pants:0x111827,hair:0x111111,longHair:true}}},
+ 5:{dept:'আইটি',rug1:0x3d4a5c,rug2:0x2f3b4f,cnt:6,
+    boss:{id:'hasan',name:'মি. হাসান',title:'আইটি প্রধান',tier:[7,7],look:{shirt:0x0ea5e9,pants:0x0f172a,hair:0x2a1b12,glasses:true}}},
+ 6:{dept:'অপারেশনস',rug1:0x5c3d4a,rug2:0x3d4a3f,cnt:6,
+    boss:{id:'kabir',name:'মি. কবির',title:'অপারেশনস প্রধান',tier:[8,8],look:{shirt:0xd97706,pants:0x1f2937,hair:0x3b2f2f,tie:0x1d4ed8}}},
+ 7:{dept:'প্রোডাক্ট',rug1:0x3d4a5c,rug2:0x5c4d3d,cnt:5,
+    boss:{id:'jahan',name:'মিস জাহান',title:'প্রোডাক্ট প্রধান',tier:[9,9],look:{shirt:0x4f46e5,pants:0x0f172a,hair:0x111111,longHair:true,glasses:true}}},
+ 8:{dept:'সিনিয়র ম্যানেজমেন্ট',rug1:0x2f3b4f,rug2:0x4a4440,cnt:4,
+    boss:{id:'mahmud',name:'মি. মাহমুদ',title:'মহাব্যবস্থাপক',tier:[10,10],look:{shirt:0x1e1b4b,pants:0x0b0b1a,hair:0xbbbbbb,tie:0xd4af37,glasses:true,bald:true}}}
+};
+function furnishGen(fi,cfg){
+  const c=floors[fi];
+  room(c,-14,-9,10,8,cfg.rug1,cfg.dept+' মিটিং রুম');
+  longTable(c,-14,-9,6,1.4);
+  STATIONS.push({id:`f${fi}_meet`,floor:fi,x:-14,z:-6.8,label:'মিটিং টেবিল'});
+  room(c,14,-9,10,8,cfg.rug2,cfg.dept+' অফিস');
+  box(c,3,0.1,1.2,14,0.75,-9,mats.wood2,true);box(c,0.5,0.3,0.03,14,0.85,-8.7,mats.dark);
+  box(c,0.6,0.5,0.6,14,0,-11.6,mats.leather);
+  box(c,6,2.0,0.4,14,0,-12.8,mats.wood2,false);
+  const b=cfg.boss;
+  addNPC({id:b.id,name:b.name,title:b.title,role:'boss',floor:fi,x:14,z:-10.6,rot:0,tier:b.tier,look:b.look});
+  deskRows(c,fi,[-16,-8,0,8],[1,8]);
+  printer(c,fi,-19,12,'p1');printer(c,fi,19,-1,'p2');
+  sofa(c,13,2);sofa(c,-13,12.5,mats.fabric);
+  for(const [x,z] of [[-20,-13],[20,-13],[-20,5],[20,5],[0,-13]])plant(c,x,z);
+  addNPC({deco:true,id:`d${fi}a`,name:'চামচা '+pick(['পল্টু','মিঠু','বাবুল','হাসু']),title:'তেলের ড্রাম \u{1F6E2}\uFE0F',role:'deco',floor:fi,x:11.5,z:-7.4,rot:2.6,beh:'flatter',
+    look:{shirt:pick(SHIRTS),pants:0x374151,hair:0x111111,tie:pick(TIEC)}});
+  addNPC({deco:true,id:`d${fi}b`,name:pick(FIRST_M)+' '+pick(LAST),title:'দৌড়বিদ ফাইল-বাহক \u{1F4C1}',role:'deco',floor:fi,x:-14,z:10.9,rot:0,beh:'patrol',speed:2.8,
+    route:[{x:-14,z:10.9},{x:12,z:10.9}],look:{shirt:pick(SHIRTS),pants:0x1f2937,hair:0x333333}});
+  genNPC(fi,cfg.dept,cfg.cnt);
+}
+function furnishTop(c){
+  room(c,0,-9,14,9,0x2f3b4f,'সিইও সুইট');
+  box(c,3.4,0.1,1.5,0,0.8,-9.6,mats.wood2,true);box(c,3.2,0.7,1.3,0,0,-9.6,mats.wood2,false);
+  box(c,0.7,0.6,0.7,0,0,-11.4,mats.leather);box(c,0.7,0.8,0.1,0,0.6,-11.75,mats.leather);
+  box(c,12,2.2,0.4,0,0,-13.1,mats.wood2,false);
+  room(c,-14,-9,10,8,0x444444,'বোর্ডরুম');longTable(c,-14,-9,7,1.6);
+  STATIONS.push({id:'f9_board',floor:9,x:-14,z:-6.6,label:'মিটিং টেবিল'});
+  room(c,14.5,-9,9,8,0x3d3d5c,'চেয়ারম্যানের রুম');
+  box(c,3,0.1,1.2,14.5,0.75,-9,mats.wood2,true);box(c,0.6,0.5,0.6,14.5,0,-11.6,mats.leather);
+  addNPC({id:'chairman',name:'মি. চৌধুরী',title:'চেয়ারম্যান',role:'chairman',floor:9,x:14.5,z:-10.6,rot:0,look:{shirt:0x1e1b4b,pants:0x0b0b1a,hair:0xdddddd,tie:0xd4af37,glasses:true,bald:true}});
+  addNPC({id:'secretary',gen:true,role:'coworker',floor:9,name:'সেক্রেটারি '+pick(FIRST_F),title:'এক্সিকিউটিভ সহকারী',x:-4,z:5.2,rot:Math.PI/2,beh:'work',
+    look:{shirt:0xa78bfa,pants:0x1f2937,hair:0x111111,longHair:true,glasses:true}});
+  genNPC(9,'এক্সিকিউটিভ',3);
+  printer(c,9,-19,12,'p1');
+  sofa(c,-13,12.5);sofa(c,-8,12.5,mats.fabric);
+  for(const [x,z] of [[-20,-13],[20,-13],[-20,5],[20,5]])plant(c,x,z);
+}
+/* ================= লিফট কেবিন (অ্যানিমেটেড) ================= */
+const cabin=new THREE.Group();scene.add(cabin);
+let doorL,doorR;
+function buildElevator(){
+  const g=cabin;
+  const fl=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,0.12,32),mats.dark);fl.position.y=0.06;fl.receiveShadow=true;g.add(fl);
+  const wallM=new THREE.MeshStandardMaterial({color:0x8f96a3,roughness:.35,metalness:.6});
+  const back=new THREE.Mesh(new THREE.BoxGeometry(3.3,2.9,0.14),wallM);back.position.set(0,1.51,1.55);back.castShadow=true;g.add(back);
+  for(const sx of[-1,1]){const sw=new THREE.Mesh(new THREE.BoxGeometry(0.14,2.9,3.2),wallM);sw.position.set(sx*1.62,1.51,0);sw.castShadow=true;g.add(sw);}
+  const ceil=new THREE.Mesh(new THREE.BoxGeometry(3.3,0.12,3.3),wallM);ceil.position.set(0,3.0,0);g.add(ceil);
+  const lamp=new THREE.Mesh(new THREE.BoxGeometry(1.4,0.04,0.5),mats.panel);lamp.position.set(0,2.92,0);g.add(lamp);
+  const segM=new THREE.MeshStandardMaterial({color:0x6b7280,roughness:.4,metalness:.5});
+  for(const sx of[-1,1]){const seg=new THREE.Mesh(new THREE.BoxGeometry(0.9,2.8,0.12),segM);seg.position.set(sx*1.25,1.45,-1.55);g.add(seg);}
+  const dM=new THREE.MeshStandardMaterial({color:0xc0c7d1,roughness:.25,metalness:.75});
+  doorL=new THREE.Mesh(new THREE.BoxGeometry(0.85,2.7,0.05),dM);doorL.position.set(-0.425,1.4,-1.45);doorL.castShadow=true;g.add(doorL);
+  doorR=new THREE.Mesh(new THREE.BoxGeometry(0.85,2.7,0.05),dM);doorR.position.set(0.425,1.4,-1.45);doorR.castShadow=true;g.add(doorR);
+  const ind=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.3,0.06),mats.screen);ind.position.set(0,2.98,-1.58);g.add(ind);
+  g.position.set(ELEV.x,0,ELEV.z);
+}
+/* ================= অফিসের বাইরে (এক্সটেরিয়র + প্রবেশদ্বার) ================= */
+const ext=new THREE.Group();scene.add(ext);
+const DOOR_IN={x:-2,z:13.4},DOOR_OUT={x:-2,z:16.8};
+function buildExterior(){
+  const wt=canvasTex(128,256,(g,w,h)=>{g.fillStyle='#31394a';g.fillRect(0,0,w,h);for(let y=6;y<h;y+=14)for(let x=6;x<w;x+=14){g.fillStyle=Math.random()>.5?'#ffd98a':'#3b4458';g.fillRect(x,y,7,8);}},1,2);
+  const em=new THREE.MeshStandardMaterial({map:wt,emissiveMap:wt,emissive:0xffffff,emissiveIntensity:.3,roughness:.7});
+  const BH=NF*H;
+  const mk=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),em);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;ext.add(m);return m;};
+  mk(18.6,BH,0.5,-12.7,BH/2,FD/2+0.15);
+  mk(22.6,BH,0.5,10.7,BH/2,FD/2+0.15);
+  mk(2.8,BH-3,0.5,-2,3+(BH-3)/2,FD/2+0.15);
+  mk(FW+0.6,BH,0.5,0,BH/2,-FD/2-0.15);
+  mk(0.5,BH,FD+0.9,-FW/2-0.15,BH/2,0);
+  mk(0.5,BH,FD+0.9,FW/2+0.15,BH/2,0);
+  mk(FW+1.2,0.6,FD+1.2,0,BH+0.3,0);
+  const frameM=mats.wood2;
+  mk(0.25,3.1,0.5,-3.55,1.55,FD/2+0.15);mk(0.25,3.1,0.5,-0.45,1.55,FD/2+0.15);mk(3.3,0.25,0.5,-2,3.1,FD/2+0.15);
+  const door=new THREE.Mesh(new THREE.BoxGeometry(2.8,2.95,0.12),new THREE.MeshStandardMaterial({color:0x11315c,roughness:.15,metalness:.4,emissive:0x0d2c55,emissiveIntensity:.5}));
+  door.position.set(-2,1.5,FD/2+0.15);ext.add(door);
+  const canopy=mk(4.5,0.2,2.2,-2,3.35,FD/2+1.0);canopy.material=mats.dark;
+  mk(0.18,3.0,0.18,-4.0,1.5,FD/2+1.9);mk(0.18,3.0,0.18,0.0,1.5,FD/2+1.9);
+  const sl=label('তেলবাজি টাওয়ার 🏢','প্রবেশ দ্বার — E');
+  sl.position.set(-2,4.6,FD/2+1.2);ext.add(sl);
+  ext.visible=false;
+}
+for(let i=0;i<NF;i++)buildFloor(i);
+furnish0(floors[0]);furnish1(floors[1]);furnish2(floors[2]);
+for(let i=2;i<=8;i++)furnishGen(i,FLOORS_CFG[i]);
+furnishTop(floors[9]);
+buildElevator();buildExterior();
+
+/* ================= প্লেয়ার ================= */
+const player=makeHuman({shirt:0xf8fafc,pants:0x1e293b,tie:0xb91c1c,hair:0x2b1b12});
+scene.add(player);
+const P={x:-2,z:20,floor:0,outside:true};
+let yaw=Math.PI/2,pitch=0.4,camDist=5.8,walkPh=0,targetRot=0;
+
+/* ================= স্টেট ================= */
+const newState=()=>({rank:0,money:2000,xp:0,rep:40,boss:30,trust:30,oil:0,known:{},month:1,monthT:0,mission:null,missionsDone:0});
+let S=newState();
+let running=false,dialogOpen=false,cur=null,holdT=0,TARGET=null;
+
+function save(){try{localStorage.setItem(KEY,JSON.stringify({S,P}));}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.S){S=Object.assign(newState(),d.S);Object.assign(P,d.P);return true;}}catch(e){}return false;}
+
+function setFloor(f,place=true){
+  P.floor=f;floors.forEach((c,i)=>c.g.visible=i===f);
+  cabin.position.y=f*H;setDoors(0);
+  if(place){P.x=ELEV.x-2.2;P.z=ELEV.z;}
+  player.position.set(P.x,f*H,P.z);updateMarker();
+  camera.position.set(P.x+3,f*H+3,P.z+5);
+}
+function setOutside(v){
+  P.outside=v;
+  floors.forEach(c=>c.g.visible=!v);
+  ext.visible=v;cabin.visible=!v;
+  player.position.set(P.x,v?0:P.floor*H,P.z);
+  updateMarker();
+}
+function toggleDoor(){
+  SFX.play('open');
+  if(P.outside){P.outside=false;P.floor=0;P.x=DOOR_IN.x;P.z=DOOR_IN.z;setOutside(false);toast('🏢 অফিসে প্রবেশ করলেন — লিফট সামনে ডানদিকে');}
+  else{P.outside=true;P.x=DOOR_OUT.x;P.z=DOOR_OUT.z;setOutside(true);toast('🚶 অফিসের বাইরে বের হলেন');}
+  save();
+}
+/* ================= লিফট রাইড অ্যানিমেশন ================= */
+const ride={active:false,phase:'',from:0,to:0,t:0,dur:1};
+function setDoors(t){if(doorL){doorL.position.x=-0.425-0.85*t;doorR.position.x=0.425+0.85*t;}}
+function go(f){
+  if(ride.active||P.outside||f===P.floor)return;
+  ride.active=true;ride.from=P.floor;ride.to=f;ride.t=0;ride.phase='close';
+  ride.dur=0.9+0.35*Math.abs(f-P.floor);
+  SFX.play('click');
+}
+function updateRide(dt){
+  if(!ride.active)return;
+  if(ride.phase==='close'){
+    ride.t+=dt/0.45;setDoors(Math.min(1,ride.t));
+    if(ride.t>=1){ride.phase='move';ride.t=0;SFX.play('elevator');}
+  }else if(ride.phase==='move'){
+    ride.t=Math.min(1,ride.t+dt/ride.dur);
+    const k=ride.t<.5?2*ride.t*ride.t:1-Math.pow(-2*ride.t+2,2)/2;
+    const y=THREE.MathUtils.lerp(ride.from*H,ride.to*H,k);
+    cabin.position.y=y;P.x=ELEV.x;P.z=ELEV.z;
+    player.position.set(ELEV.x,y,ELEV.z);
+    if(ride.t>=1){
+      P.floor=ride.to;setFloor(ride.to,false);P.x=ELEV.x;P.z=ELEV.z;
+      ride.phase='open';ride.t=0;
+      SFX.play('open');toast('🛗 '+FLOOR_NAMES[ride.to]);save();
+    }
+  }else{
+    ride.t+=dt/0.45;setDoors(1-Math.min(1,ride.t));
+    if(ride.t>=1)ride.active=false;
+  }
+}
+const canGo=f=>f>=0&&f<NF&&UNLOCK[f]<=S.rank;
+
+/* ================= UI ================= */
+function toast(msg,type=''){
+  if(type==='bad')SFX.play('honk');
+  const d=document.createElement('div');d.className='toast '+type;d.textContent=msg;$('toasts').appendChild(d);
+  setTimeout(()=>d.remove(),4500);
+}
+function fxText(f){
+  const names={xp:'XP',money:'৳',oil:'তেল 🛢️',rep:'সুনাম',boss:'বসের আস্থা',trust:'কলিগদের আস্থা'};
+  return Object.keys(names).filter(k=>f[k]).map(k=>`${names[k]} ${f[k]>0?'+':'−'}${bn(Math.abs(f[k]).toLocaleString?Math.round(Math.abs(f[k])):Math.abs(f[k]))}`).join(' · ');
+}
+function applyFx(f){
+  if(!f)return;
+  if(f.money)S.money=Math.max(0,S.money+f.money);
+  if(f.xp)S.xp+=f.xp;
+  if(f.oil)S.oil+=f.oil;
+  for(const k of['rep','boss','trust'])if(f[k])S[k]=clamp(S[k]+f[k],0,100);
+}
+function bar(l,v,max,col,txt){
+  return `<div class="lbl"><span>${l}</span><span>${txt??bn(Math.round(v))}</span></div><div class="bar"><i style="width:${clamp(v/max,0,1)*100}%;background:${col}"></i></div>`;
+}
+function hud(){
+  const r=S.rank,prev=r>0?XPREQ[r-1]:0,nxt=r<10?XPREQ[r]:prev;
+  const cb=currentBoss();
+  $('stats').innerHTML=`<b style="font-size:16px">${RANKS[r]}</b>
+  <div class="sub">বেতন ${taka(SAL[r])}/মাস · মাস ${bn(S.month)}</div>
+  <div class="sub">🧑‍💼 আপনার বস: <b>${cb?cb.name:'—'}</b> (${cb?FLOOR_NAMES[cb.floor].split(' — ')[0]:'—'})</div>
+  <div class="row">💰 <b>${taka(S.money)}</b> &nbsp; 🛢️ তেলের ভাণ্ডার: <b>${bn(S.oil)}</b></div>
+  ${r<10?bar('XP (পরের পদ)',S.xp-prev,nxt-prev,'#38bdf8',`${bn(S.xp)}/${bn(nxt)}`):bar('XP',1,1,'#fbbf24','সর্বোচ্চ পদ 🏆')}
+  ${bar('সুনাম',S.rep,100,'#a78bfa')}${bar('বসের আস্থা',S.boss,100,'#f87171')}${bar('কলিগদের আস্থা',S.trust,100,'#34d399')}
+  ${bar('পরের বেতন',S.monthT,MONTH_SEC,'#fbbf24',bn(Math.ceil(MONTH_SEC-S.monthT))+' সেকেন্ড')}`;
+  const m=S.mission;let h='<b>📋 মিশন</b><br>';
+  if(m){
+    h+=`<b>${m.title}</b><div class="sub">${m.desc}</div>`;
+    m.steps.forEach((s,i)=>{h+=`<div style="margin-top:4px;opacity:${i<m.idx?.5:1}">${i<m.idx?'✅':i===m.idx?'👉':'⬜'} ${s.label}</div>`;});
+    h+=`<div class="sub" style="margin-top:6px">পুরস্কার: ${fxText(m.reward)}</div>`;
+  }else h+='<div class="sub">কোনো সক্রিয় মিশন নেই।</div>';
+  if(TARGET){h+=`<div style="margin-top:8px;color:#67e8f9">📍 ${FLOOR_NAMES[TARGET.floor]}<br>${TARGET.text}${TARGET.floor!==P.floor?'<br>(লিফটে যান)':''}</div>`;}
+  $('mission').innerHTML=h;
+}
+let voice=220;
+function say(name,text,choices){
+  SFX.play('open');SFX.speak(text,voice);
+  dialogOpen=true;try{document.exitPointerLock();}catch(e){}
+  for(const k in keys)keys[k]=false;holdT=0;
+  $('dlgName').textContent=name;$('dlgText').textContent=text;
+  const box=$('dlgChoices');box.innerHTML='';
+  const list=choices.length?[...choices,{t:'🚪 বিদায়'}]:[{t:'ঠিক আছে'}];
+  list.forEach((c,i)=>{
+    const b=document.createElement('button');b.textContent=`${i+1}. ${c.t}`;
+    b.onclick=()=>{SFX.play(Math.random()<.5?'pop':'squeak');closeDlg();if(c.f)c.f();};box.appendChild(b);
+  });
+  $('dlg').hidden=false;
+}
+function closeDlg(){
+  $('dlg').hidden=true;dialogOpen=false;
+  try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}
+}
+
+/* ================= মিশন সিস্টেম ================= */
+const floorOK=f=>UNLOCK[f]<=S.rank;
+function currentBoss(){
+  return NPCS.find(n=>n.role==='boss'&&n.tier&&S.rank>=n.tier[0]&&S.rank<=n.tier[1])
+      ||NPCS.find(n=>n.role==='chairman')||NPCS.find(n=>n.role==='boss');
+}
+function newMission(){
+  const r=S.rank;
+  const stations=STATIONS.filter(s=>floorOK(s.floor));
+  const desks=stations.filter(s=>s.label==='ডেস্ক').sort(()=>Math.random()-.5);
+  const printers=stations.filter(s=>s.label==='প্রিন্টার');
+  const npcs=NPCS.filter(n=>floorOK(n.floor));
+  const coffeeSt=stations.find(s=>s.label==='কফি মেশিন');
+  const meetSts=stations.filter(s=>s.label==='মিটিং টেবিল');
+  const recpSt=stations.find(s=>s.label==='রিসেপশন');
+  const k=pick(['work','deliver','meet','coffee','courier','fix']);
+  let steps,title,desc;
+  if(k==='coffee'&&coffeeSt){
+    const b=currentBoss();
+    steps=[{kind:'station',ref:coffeeSt.id,hold:2,label:'কফি কর্নার থেকে গরম কফি নিন ☕'},
+           {kind:'npc',ref:b.id,label:`${b.name}-কে কফি দিন`}];
+    title='বসের কফি-ব্রেক';desc='গরম কফি হাতে নিয়ে বসের কাছে পৌঁছে দিন — মন জয় করার ক্লাসিক কৌশল!';
+  }else if(k==='courier'&&recpSt){
+    const cw=npcs.filter(x=>x.role==='coworker');const n=pick(cw.length?cw:npcs);
+    steps=[{kind:'station',ref:recpSt.id,hold:2,label:'১ম তলার রিসেপশন থেকে পার্সেল নিন 📦'},
+           {kind:'npc',ref:n.id,label:`${n.name}-কে পার্সেল বুঝিয়ে দিন`}];
+    title='কুরিয়ার ডেলিভারি';desc='রিসেপশন থেকে পার্সেল নিয়ে সঠিক ব্যক্তির হাতে পৌঁছে দিন';
+  }else if(k==='meet'&&meetSts.length){
+    const st=pick(meetSts);
+    steps=[{kind:'station',ref:st.id,hold:4,label:`${FLOOR_NAMES[st.floor].split(' — ')[0]}-এর মিটিং রুমে ব্রিফিংয়ে যোগ দিন`}];
+    title='জরুরি মিটিং';desc='মিটিং টেবিলে গিয়ে প্রজেক্ট ব্রিফিংয়ে যোগ দিন (E ধরে রাখুন)';
+  }else if(k==='fix'){
+    const p=pick(printers),d=pick(desks);
+    steps=[{kind:'station',ref:p.id,hold:3,label:`${FLOOR_NAMES[p.floor].split(' — ')[0]}-র প্রিন্টার ঠিক করুন 🔧`},
+           {kind:'station',ref:d.id,hold:2,label:`${FLOOR_NAMES[d.floor].split(' — ')[0]}-র ডেস্কে ফাইল গুছিয়ে রাখুন`}];
+    title='যন্ত্রপাতি ও ফাইল';desc='জামকুণ্ডো প্রিন্টার সারান, তারপর ফাইল গোছান';
+  }else if(k==='work'){
+    const n=1+Math.min(2,Math.floor(r/3));
+    steps=desks.slice(0,n).map(d=>({kind:'station',ref:d.id,hold:3+r*0.4,label:`${FLOOR_NAMES[d.floor].split(' — ')[0]}-র ডেস্কে বস-বন্দনা লিখুন ✍️`}));
+    title='প্রশংসা-নোট লেখা';desc=`${bn(n)}টি ডেস্কে বসের গুণগান লিখুন (E ধরে রাখুন)`;
+  }else if(k==='deliver'){
+    const p=pick(printers),n=pick(npcs);
+    steps=[{kind:'station',ref:p.id,hold:2,label:`${FLOOR_NAMES[p.floor].split(' — ')[0]}-র প্রিন্টার থেকে "বস-বন্দনা রিপোর্ট" নিন`},
+           {kind:'npc',ref:n.id,label:`${n.name}-কে রিপোর্ট দিন (তেলসহ)`}];
+    title='বন্দনা-রিপোর্ট ডেলিভারি';desc='প্রশংসায় ভরা রিপোর্ট প্রিন্ট করে সঠিক ব্যক্তির হাতে দিন';
+  }else{
+    const n=pick(npcs);
+    steps=[{kind:'npc',ref:n.id,politics:true,label:`${n.name}-কে সফলভাবে তেল মারুন 🛢️`}];
+    title='তেলবাজি অপারেশন';desc='কার কতটা তেল পছন্দ খেয়াল করুন — ভুল মাত্রায় ঢাললে উল্টো ফল!';
+  }
+  S.mission={title,desc,steps,idx:0,reward:{xp:30+r*8+steps.length*5,money:Math.round(SAL[r]*0.04),rep:3,boss:2,oil:1}};
+  updateMarker();save();
+}
+function completeStep(){
+  const m=S.mission;if(!m)return;m.idx++;
+  if(m.idx>=m.steps.length){
+    const rw=m.reward;S.mission=null;S.missionsDone++;applyFx(rw);
+    SFX.play('missionDone');setTimeout(()=>SFX.play('boing'),550);
+    toast(`✅ মিশন সম্পন্ন: ${m.title} — ${fxText(rw)}`,'good');save();
+  }else{SFX.play('stepDone');toast('➡️ পরের ধাপ: '+m.steps[m.idx].label);}
+  updateMarker();
+}
+
+/* ================= অফিস পলিটিক্স ================= */
+const SCEN=[
+ {f:['coworker'],q:'কলিগ ফিসফিস করে বলল: "জানো, ম্যানেজার নাকি নতুন প্রজেক্টে ক্রেডিট নিজের নামে নিচ্ছে। তুমি কি আমার পাশে আছো?"',o:[
+  {t:'আমি তোমার পাশে আছি',fx:{trust:10,boss:-6},r:'কলিগ হাসল: "জানতাম তোমাকে বিশ্বাস করা যায়।"'},
+  {t:'গুজবে কান দিই না',fx:{boss:3,trust:-3},r:'কলিগ একটু হতাশ হয়ে চলে গেল।'},
+  {t:'ব্যাপারটা বসকে জানিয়ে দেব',fx:{boss:8,trust:-14},r:'কলিগের চোখে অবিশ্বাস। খবর অফিসে ছড়িয়ে পড়বে...'}]},
+ {f:['coworker'],q:'একজন কলিগ ডেডলাইন মিস করেছে এবং আপনার কাছে সাহায্য চাইছে।',o:[
+  {t:'বিনা শর্তে সাহায্য করি',fx:{xp:15,trust:10,rep:-1},r:'সে কৃতজ্ঞ। আপনার একটু সময় গেল, কিন্তু বন্ধু বাড়ল।'},
+  {t:'ক্রেডিট ভাগ করার শর্তে সাহায্য',fx:{money:800,trust:-4,rep:2},r:'রাজি হলো, তবে একটু বিরক্ত।'},
+  {t:'দুঃখিত, আমি ব্যস্ত',fx:{trust:-8},r:'কলিগ চুপচাপ ফিরে গেল।'}]},
+ {f:['coworker'],q:'লাঞ্চ টেবিলে প্রমোশন নিয়ে গসিপ চলছে। কেউ একজন আপনার ব্যাপারে ভুল তথ্য ছড়িয়েছে।',o:[
+  {t:'সবার সামনে পরিষ্কার করে দিই',fx:{rep:4,trust:-3},r:'আপনি শান্তভাবে সত্যটা বললেন। সবাই চুপ।'},
+  {t:'কাজ দিয়ে জবাব দেব',fx:{xp:20,rep:2},r:'আপনি আর কথা বাড়ালেন না — সামনের কাজে মন দিলেন।'},
+  {t:'পাল্টা গুজব ছড়াই',fx:{trust:-12,boss:-4,rep:-3},r:'সাময়িক জয়, কিন্তু অনেকেই আপনাকে নিয়ে সতর্ক হলো।'}]},
+ {f:['coworker'],q:'কলিগ আপনার আইডিয়া মিটিংয়ে নিজের নামে বলেছে।',o:[
+  {t:'সরাসরি জিজ্ঞেস করি',fx:{rep:3,trust:-5},r:'সে অস্বস্তিতে পড়ল, তবে ক্ষমা চাইল।'},
+  {t:'এড়িয়ে যাই',fx:{rep:-2,trust:3},r:'শান্তি বজায় থাকল, কিন্তু ক্রেডিট গেল।'},
+  {t:'বসকে ইমেইল করে জানাই',fx:{boss:4,rep:2,trust:-8},r:'বস নোট করলেন। কলিগ জানতে পারলে সম্পর্ক ঠান্ডা হবে।'}]},
+ {f:['coworker'],q:'পাশের ডেস্কের কলিগ জরুরি ছুটি নিতে চায় এবং আপনাকে কাজ কভার করতে বলছে।',o:[
+  {t:'রাজি, আমি কভার করব',fx:{trust:9,xp:10},r:'"তুমি আমার জীবন বাঁচালে!"'},
+  {t:'এক্সট্রা ছুটির বিনিময়ে',fx:{trust:2,money:500},r:'দুজনেই খুশি — ছোট একটা লেনদেন।'},
+  {t:'না বলি',fx:{trust:-6},r:'সে অন্য কাউকে খুঁজতে গেল।'}]},
+ {f:['boss'],q:'বস: "এই মাসের টার্গেট বাড়ানো হয়েছে। পারবে তো?"',o:[
+  {t:'অবশ্যই স্যার!',fx:{boss:6,rep:-2},r:'বস সন্তুষ্ট। তবে প্রত্যাশা বেড়ে গেল।'},
+  {t:'টিমকে নিয়ে সামলে নেব',fx:{trust:4,boss:3},r:'বস মাথা নাড়লেন: "ভালো নেতৃত্বের লক্ষণ।"'},
+  {t:'সময় আরও দরকার',fx:{boss:-5,rep:2},r:'বস ভ্রু কুঁচকালেন, কিন্তু যুক্তিটা শুনলেন।'}]},
+ {f:['boss'],q:'বস জানতে চাইলেন: "টিমে কে সবচেয়ে কম কাজ করছে বলো তো?"',o:[
+  {t:'সুমনের নাম বলি',fx:{boss:8,trust:-14},r:'বস নোট করলেন। কথাটা কীভাবে যেন সুমনের কানে যাবে...'},
+  {t:'সবাই ভালো করছে',fx:{trust:8,boss:-2},r:'বস কাঁধ ঝাঁকালেন, আপনি সততা দেখালেন।'},
+  {t:'আমি আগে ওদের সাথে কথা বলে দেখি',fx:{boss:3,trust:2},r:'বস: "ঠিক আছে, রিপোর্ট দিও।"'}]},
+ {f:['chairman'],q:'চেয়ারম্যান: "বোর্ড খরচ কমাতে চায়। ১০% ছাঁটাই করা কি উচিত?"',o:[
+  {t:'ছাঁটাইয়ে সমর্থন দিই',fx:{boss:10,trust:-18,money:5000},r:'বোর্ড খুশি, কিন্তু অফিসে চাপা ক্ষোভ।'},
+  {t:'চাকরি বাঁচিয়ে বিকল্প পরিকল্পনা দিই',fx:{rep:6,boss:3,xp:30},r:'চেয়ারম্যান ভাবলেন: "সাহসী প্রস্তাব, বিস্তারিত পাঠাও।"'},
+  {t:'ছাঁটাই এড়াই',fx:{trust:12,boss:-6,rep:3},r:'কর্মীরা পাশে থাকবে, বোর্ডের কিছু সদস্য নয়।'}]},
+ {f:['chairman'],q:'চেয়ারম্যান নতুন বাজারে বড় বিনিয়োগের ব্যাপারে আপনার মত চাইলেন।',o:[
+  {t:'ঝুঁকি নিয়ে এগিয়ে যাই',fx:{rep:5,boss:4,money:-3000},r:'দারুণ উদ্যম! তবে ফলাফল সময় বলবে।'},
+  {t:'ধাপে ধাপে পাইলট চালাই',fx:{rep:4,xp:35},r:'চেয়ারম্যান সম্মতি দিলেন।'},
+  {t:'এখন নয়',fx:{boss:-4,rep:1},r:'নিরাপদ পথ, কিন্তু উচ্চাকাঙ্ক্ষা কম মনে হলো।'}]},
+ {f:['coworker'],q:'কলিগ ফিসফিস করে: "ভাই, বসকে খুশি রাখার সিক্রেট কী? তুমি তো দেখি সবসময় ওনার প্রিয়!"',o:[
+  {t:'শেখাই — "তেল ৮০%, কাজ ২০%"',fx:{trust:8,oil:1},r:'কলিগ নোট খাতা বের করে গোগ্রাসে লিখতে শুরু করল।'},
+  {t:'"আরে কাজ করলেই হয়"',fx:{trust:-2,rep:3},r:'সে হেসে ফেলল: "ভাই, তুমি কোন যুগে আছো!"'},
+  {t:'নিজের সিক্রেট নিজের কাছে রাখি',fx:{boss:2,trust:-6},r:'কলিগ মুখ ভার করে চলে গেল।'}]},
+ {f:['boss'],q:'আজ বসের জন্মদিন! অফিসে সবাই কানাঘুষা করছে — কে কী করবে?',o:[
+  {t:'গোপনে কেক + হাতে লেখা কার্ড (৳৮০০)',fx:{boss:8,money:-800,oil:1},r:'বস কার্ড পড়ে চোখ মুছলেন: "তুমিই আমার আসল ছেলে!"'},
+  {t:'সবার সামনে ১০ মিনিটের স্তুতিগাথা পাঠ',fx:{boss:12,trust:-8,rep:-1,oil:2},r:'বস গদগদ! তবে কলিগরা হাসি চেপে রাখতে পারছে না।'},
+  {t:'শুধু "শুভ জন্মদিন" বলি',fx:{boss:2},r:'বস মাথা নাড়লেন: "হুম, ধন্যবাদ।" (একটু ঠান্ডা)'}]},
+ {f:['chairman'],q:'চেয়ারম্যান গলফ খেলার আমন্ত্রণ দিলেন — আপনি গলফ জীবনে ধরেননি!',o:[
+  {t:'"আমি গলফের বিরাট ভক্ত স্যার!" (মিথ্যা)',fx:{boss:8,rep:-3,oil:2},r:'প্রথম শটেই বল পুকুরে। চেয়ারম্যান হাসতে হাসতে বললেন: "সাহস আছে!"'},
+  {t:'সত্যি বলি, শেখার আগ্রহ জানাই',fx:{rep:4,boss:3},r:'চেয়ারম্যান: "সততাও একটা গুণ।"'},
+  {t:'ব্যস্ততার অজুহাতে এড়াই',fx:{boss:-5},r:'চেয়ারম্যানের ভ্রু কুঁচকে গেল।'}]}
+];
+function scenario(n,after){
+  const sc=pick(SCEN.filter(s=>s.f.includes(n.role)));
+  if(!sc){say(n.name,'আজ বিশেষ কিছু বলার নেই।',[]);if(after)after();return;}
+  say(n.name,sc.q,sc.o.map(o=>({t:o.t,f:()=>{applyFx(o.fx);SFX.play(((o.fx.rep||0)+(o.fx.boss||0)+(o.fx.trust||0))>0?'ok':'honk');say(n.name,o.r+'\n\n'+fxText(o.fx),[]);if(after)after();}})));
+}
+function chat(n){
+  if(performance.now()<n.cd){say(n.name,'এখন একটু ব্যস্ত, পরে কথা বলি।',[]);return;}
+  n.cd=performance.now()+30000;scenario(n);
+}
+
+/* ================= 🛢️ তেল মারার মিনি-গেম ================= */
+const TASTE_TXT=['সূক্ষ্ম, সংযত প্রশংসা','মাঝারি মাত্রার তেল','গলা-ফাটানো ফুল তেল'];
+const LV_NAMES=['সূক্ষ্ম','মাঝারি','ফুল-ড্রাম 🛢️🛢️🛢️'];
+const TASTE_IDX={subtle:0,moderate:1,heavy:2};
+const COMP=[
+ ['"আপনার প্রেজেন্টেশনটা সত্যিই গোছানো ছিল।"','"আজকের সিদ্ধান্তটা বেশ ভেবেচিন্তে নেওয়া মনে হলো।"','"আপনার সময়জ্ঞান শেখার মতো।"'],
+ ['"আপনার মতো লিডার পেয়ে আমরা ভাগ্যবান!"','"এই টিম আপনার জন্যই এতদূর এসেছে।"','"আপনার নেতৃত্বে কাজ করাটাই এক শিক্ষা!"'],
+ ['"স্যার, আপনি তো অফিসের সূর্য — আপনি না থাকলে সবাই অন্ধকারে!"','"আপনার বুদ্ধির কাছে গুগলও হার মানে, স্যার!"','"আপনাকে দেখেই তো রোজ সকালে ঘুম থেকে উঠি!"']
+];
+function flatter(n,onOk,force){
+  if(!force&&performance.now()<(n.fcd||0)){say(n.name,'এই মাত্র তো তেল দিলেন! একটু অপেক্ষা করুন, নইলে সন্দেহ করবে।',[]);return;}
+  const kn=S.known[n.id];
+  const hint=kn!==undefined?`\n💡 আপনার জানা: ${n.name} পছন্দ করেন — ${TASTE_TXT[kn]}`:'\n(কার কতটা তেল পছন্দ, আগে বুঝে নিন!)';
+  const picks=COMP.map(pick);
+  say(n.name,'কতটা তেল ঢালবেন?'+hint,[0,1,2].map(i=>({t:`${LV_NAMES[i]} — ${picks[i]}`,f:()=>resolveOil(n,i,onOk)})));
+}
+function resolveOil(n,i,onOk){
+  n.fcd=performance.now()+20000;
+  const taste=TASTE_IDX[n.taste]??1,diff=Math.abs(i-taste);
+  const key=(n.role==='boss'||n.role==='chairman')?'boss':n.role==='hr'?'rep':'trust';
+  let fx,text;
+  if(diff===0){
+    fx={xp:15,oil:2,[key]:10};if(n.role==='chairman')fx.rep=4;
+    S.known[n.id]=taste;SFX.play('oil');setTimeout(()=>SFX.play('boing'),600);
+    text=pick(['ওনার মুখে চওড়া হাসি! তেল একদম জায়গামতো লেগেছে। 🤩','"আরে না না, তবে... বলতে থাকো!" — তেল ফুল কাজ করেছে। 😎']);
+  }else if(diff===1){
+    fx={xp:5,oil:1,[key]:5};SFX.play('ok');
+    text='মন্দ না — একটু হাসলেন, তবে পুরোপুরি গলেননি। 🙂';
+  }else{
+    fx={[key]:-6,rep:key==='rep'?-8:-2};S.known[n.id]=taste;SFX.play('sad');setTimeout(()=>SFX.play('honk'),1500);
+    text=`ওনার ভ্রু কুঁচকে গেল: "ঠাট্টা করছেন নাকি?" 😒\n💡 বোঝা গেল — ${n.name} পছন্দ করেন ${TASTE_TXT[taste]}।`;
+  }
+  applyFx(fx);
+  say(n.name,text+'\n\n'+fxText(fx),[]);
+  if(diff<2&&onOk)onOk();
+}
+
+/* ================= প্রমোশন ================= */
+const reqFor=r=>({xp:XPREQ[r],rep:Math.min(85,35+r*5),boss:Math.min(80,25+r*5),trust:Math.min(70,20+r*4),oil:3+2*r});
+function reqText(){
+  if(S.rank>=10)return 'আপনি ইতিমধ্যেই সিইও! 🏆';
+  const q=reqFor(S.rank);
+  return `পরের পদ: ${RANKS[S.rank+1]}\n${S.xp>=q.xp?'✅':'❌'} XP ${bn(S.xp)}/${bn(q.xp)}\n${S.rep>=q.rep?'✅':'❌'} সুনাম ${bn(Math.round(S.rep))}/${bn(q.rep)}\n${S.boss>=q.boss?'✅':'❌'} বসের আস্থা ${bn(Math.round(S.boss))}/${bn(q.boss)}\n${S.trust>=q.trust?'✅':'❌'} কলিগদের আস্থা ${bn(Math.round(S.trust))}/${bn(q.trust)}
+${S.oil>=q.oil?'✅':'❌'} তেল-স্কিল 🛢️ ${bn(S.oil)}/${bn(q.oil)}`;
+}
+function tryPromotion(n){
+  if(S.rank>=10){say(n.name,reqText(),[]);return;}
+  const q=reqFor(S.rank);
+  if(S.xp<q.xp||S.rep<q.rep||S.boss<q.boss||S.trust<q.trust||S.oil<q.oil){
+    say(n.name,'এখনো প্রমোশনের জন্য প্রস্তুত নন।\n\n'+reqText(),[]);return;
+  }
+  S.rank++;const bonus=SAL[S.rank];S.money+=bonus;
+  SFX.play('fanfare');setTimeout(()=>SFX.play('rimshot'),1300);
+  toast(`🎉 প্রমোশন! নতুন পদ: ${RANKS[S.rank]}`,'good');
+  let extra='';
+  const nb=currentBoss();
+  if(nb&&nb!==n)extra=`\n🧑‍💼 এখন আপনার নতুন বস: ${nb.name} (${nb.title}) — ${FLOOR_NAMES[nb.floor]}`;
+  if(nb&&UNLOCK[nb.floor]===S.rank)extra+='\n🔓 নতুন তলা খুলে গেল!';
+  say(n.name,`অভিনন্দন! আপনি এখন ${RANKS[S.rank]}।\nনতুন বেতন: ${taka(SAL[S.rank])}/মাস\nপ্রমোশন বোনাস: ${taka(bonus)}${extra}`,[]);
+  if(S.rank===10)setTimeout(()=>toast('👑 আপনি কোম্পানির CEO! গেম জিতেছেন — চাইলে খেলা চালিয়ে যান।','good'),600);
+  save();
+}
+
+/* ================= NPC সংলাপ ================= */
+const GREET={
+  boss:['"এসো। কাজের খবর কী?"','"সময় নষ্ট কোরো না, ফলাফল দেখাও।"'],
+  hr:['"কীভাবে সাহায্য করতে পারি?"','"আপনার ক্যারিয়ার নিয়ে কথা বলতে এসেছেন?"'],
+  coworker:['"আরে, কেমন চলছে?"','"চা খাবে?"'],
+  chairman:['"ভবিষ্যৎ নিয়ে ভাবছি, তোমার মত শোনা দরকার।"']
+};
+function talk(n){
+  const ch=[];const m=S.mission,st=m&&m.steps[m.idx];
+  if(st&&st.kind==='npc'&&st.ref===n.id){
+    if(st.politics)ch.push({t:'📌 মিশন: তেল মারুন 🛢️',f:()=>flatter(n,()=>completeStep(),true)});
+    else ch.push({t:'📄 বন্দনা-রিপোর্ট জমা দিন',f:()=>{say(n.name,'আহা! কী সুন্দর বন্দনা-রিপোর্ট! 😍 পড়তে পড়তে চোখে জল এসে গেল!',[]);completeStep();}});
+  }
+  if(n.role==='boss'){
+    if(n===currentBoss()){
+      if(!S.mission)ch.push({t:'📋 নতুন মিশন নিন',f:()=>{newMission();const mm=S.mission;say(n.name,`নতুন মিশন: ${mm.title}\n${mm.desc}\nপুরস্কার: ${fxText(mm.reward)}`,[]);}});
+      else ch.push({t:'📋 মিশনের অবস্থা',f:()=>say(n.name,`চলমান: ${S.mission.title}\nএখনকার ধাপ: ${S.mission.steps[S.mission.idx].label}`,[])});
+    }
+    ch.push({t:'💬 বসের সাথে আলাপ করুন',f:()=>chat(n)});
+    ch.push({t:'☕ কফি অফার করুন (৳৩০০)',f:()=>{if(S.money>=300){S.money-=300;S.boss=clamp(S.boss+4,0,100);say(n.name,'"ধন্যবাদ, চমৎকার কফি।"\nবসের আস্থা +৪',[]);}else say(n.name,'পর্যাপ্ত টাকা নেই।',[]);}});
+  }else if(n.role==='hr'){
+    ch.push({t:'📈 প্রমোশনের আবেদন',f:()=>tryPromotion(n)});
+    ch.push({t:'📊 আমার অবস্থা ও শর্ত',f:()=>say(n.name,reqText(),[])});
+    ch.push({t:'🎓 ট্রেনিং কোর্স (৳৫,০০০) → XP +৫০',f:()=>{if(S.money>=5000){S.money-=5000;applyFx({xp:50,rep:2});say(n.name,'কোর্স সম্পন্ন!\nXP +৫০ · সুনাম +২',[]);}else say(n.name,'পর্যাপ্ত টাকা নেই।',[]);}});
+  }else if(n.role==='chairman'){
+    ch.push({t:'💼 কৌশলগত আলোচনা',f:()=>chat(n)});
+  }else{
+    ch.push({t:'💬 গল্প করুন',f:()=>chat(n)});
+    ch.push({t:'☕ চা অফার করুন (৳১০০)',f:()=>{if(S.money>=100){S.money-=100;S.trust=clamp(S.trust+3,0,100);say(n.name,'"আহ্‌, ধন্যবাদ!"\nকলিগদের আস্থা +৩',[]);}else say(n.name,'পর্যাপ্ত টাকা নেই।',[]);}});
+  }
+  ch.push({t:'🛢️ তেল মারুন',f:()=>flatter(n)});
+  voice=n.voice||220;
+  say(`${n.name} — ${n.title}`,pick(GREET[n.role]||GREET.coworker),ch);
+}
+
+/* ================= মার্কার ================= */
+const marker=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,4.5,24,1,true),
+  new THREE.MeshBasicMaterial({color:0x22d3ee,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+function currentTarget(){
+  const m=S.mission;
+  if(m){
+    const st=m.steps[m.idx];
+    if(st.kind==='station'){const s=STATIONS.find(x=>x.id===st.ref);return{floor:s.floor,x:s.x,z:s.z,text:st.label};}
+    const n=NPCS.find(x=>x.id===st.ref);return{floor:n.floor,x:n.x,z:n.z,text:st.label};
+  }
+  const b=currentBoss();return{floor:b.floor,x:b.x,z:b.z+3,text:`${b.name}-এর কাছ থেকে নতুন মিশন নিন (${b.title})`};
+}
+function updateMarker(){
+  if(P.outside){TARGET=null;return;}
+  const t=currentTarget();floors[t.floor].g.add(marker);marker.position.set(t.x,2.25,t.z);TARGET=t;
+}
+
+/* ================= বেতন ================= */
+function payday(){
+  const sal=SAL[S.rank],bonus=S.rep>=50?Math.round(sal*(S.rep-40)/200):0,cost=Math.round(sal*0.35);
+  S.money+=sal+bonus-cost;S.month++;SFX.play('kaching');
+  toast(`💵 বেতন ${taka(sal)}${bonus?` + বোনাস ${taka(bonus)}`:''} − জীবনযাত্রার খরচ ${taka(cost)}`,'good');save();
+}
+
+/* ================= ইনপুট ================= */
+const keys={};let dragging=false;
+addEventListener('keydown',e=>{
+  if(!running)return;
+  if(e.code==='KeyM'){toast(SFX.toggleMusic()?'🎵 মিউজিক চালু':'🔇 মিউজিক বন্ধ');return;}
+  if(e.code==='KeyN'){toast(SFX.toggleSfx()?'🔊 সাউন্ড ইফেক্ট চালু':'🔇 সাউন্ড ইফেক্ট বন্ধ');return;}
+  if(dialogOpen){
+    if(e.code==='Escape'){closeDlg();return;}
+    let n=parseInt(e.key);
+    if(isNaN(n)){const i='০১২৩৪৫৬৭৮৯'.indexOf(e.key);if(i>0)n=i;}
+    if(isNaN(n)&&e.code.startsWith('Digit'))n=parseInt(e.code.slice(5));
+    if(isNaN(n)&&e.code.startsWith('Numpad'))n=parseInt(e.code.slice(6));
+    if(n>=1&&n<=9){const b=$('dlgChoices').children[n-1];if(b)b.click();}
+    return;
+  }
+  keys[e.code]=true;
+  if(e.repeat)return;
+  if(e.code==='KeyE'&&cur){
+    if(cur.type==='npc')talk(cur.n);
+    else if(cur.type==='door')toggleDoor();
+    else if(cur.type==='elev'){if(canGo(P.floor+1))go(P.floor+1);else toast(P.floor>=NF-1?'এটাই সর্বোচ্চ তলা':'🔒 ওই তলার জন্য আরও উঁচু পদ দরকার','bad');}
+  }
+  if(e.code==='KeyQ'&&cur&&cur.type==='elev'){if(canGo(P.floor-1))go(P.floor-1);}
+});
+addEventListener('keyup',e=>{keys[e.code]=false;});
+canvas.addEventListener('mousedown',()=>{dragging=true;if(running&&!dialogOpen){try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}}});
+addEventListener('mouseup',()=>dragging=false);
+addEventListener('mousemove',e=>{
+  if(!running||dialogOpen)return;
+  if(document.pointerLockElement===canvas||dragging){yaw-=e.movementX*0.0028;pitch=clamp(pitch+e.movementY*0.0028,0.08,1.15);}
+});
+addEventListener('wheel',e=>{camDist=clamp(camDist+e.deltaY*0.004,3,9);},{passive:true});
+
+/* ================= টাচ কন্ট্রোল ================= */
+const joyVec={x:0,y:0};
+const isTouch=matchMedia('(pointer:coarse)').matches||'ontouchstart' in window;
+if(isTouch)$('touch').hidden=false;
+const joyEl=$('joy'),knobEl=$('knob');
+let joyId=null;
+function moveJoy(e){
+  const r=joyEl.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,m=r.width/2;
+  let dx=e.clientX-cx,dy=e.clientY-cy;const d=Math.hypot(dx,dy);
+  if(d>m){dx*=m/d;dy*=m/d;}
+  joyVec.x=dx/m;joyVec.y=dy/m;
+  knobEl.style.transform=`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px))`;
+}
+joyEl.addEventListener('pointerdown',e=>{e.preventDefault();joyId=e.pointerId;joyEl.setPointerCapture(joyId);moveJoy(e);});
+joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)moveJoy(e);});
+const endJoy=e=>{if(e.pointerId===joyId){joyId=null;joyVec.x=0;joyVec.y=0;knobEl.style.transform='translate(-50%,-50%)';}};
+joyEl.addEventListener('pointerup',endJoy);joyEl.addEventListener('pointercancel',endJoy);
+let camId=null,camPX=0,camPY=0;
+canvas.addEventListener('pointerdown',e=>{
+  if(e.pointerType!=='mouse'){camId=e.pointerId;camPX=e.clientX;camPY=e.clientY;}
+});
+addEventListener('pointermove',e=>{
+  if(!running||dialogOpen||e.pointerId!==camId)return;
+  yaw-=(e.clientX-camPX)*0.0052;pitch=clamp(pitch+(e.clientY-camPY)*0.0052,0.08,1.15);
+  camPX=e.clientX;camPY=e.clientY;
+});
+addEventListener('pointerup',e=>{if(e.pointerId===camId)camId=null;});
+addEventListener('pointercancel',e=>{if(e.pointerId===camId)camId=null;});
+$('tE').addEventListener('pointerdown',e=>{
+  e.preventDefault();keys.KeyE=true;
+  if(!running||dialogOpen)return;
+  if(cur){
+    if(cur.type==='npc')talk(cur.n);
+    else if(cur.type==='door')toggleDoor();
+    else if(cur.type==='elev'){if(canGo(P.floor+1))go(P.floor+1);else toast(P.floor>=NF-1?'এটাই সর্বোচ্চ তলা':'🔒 ওই তলার জন্য আরও উঁচু পদ দরকার','bad');}
+  }
+});
+const tERelease=()=>{keys.KeyE=false;};
+$('tE').addEventListener('pointerup',tERelease);$('tE').addEventListener('pointercancel',tERelease);$('tE').addEventListener('pointerleave',tERelease);
+$('tQ').addEventListener('pointerdown',e=>{
+  e.preventDefault();
+  if(!running||dialogOpen)return;
+  if(cur&&cur.type==='elev'){if(canGo(P.floor-1))go(P.floor-1);else toast('এর নিচে আর তলা নেই','bad');}
+});
+$('tRun').addEventListener('pointerdown',e=>{e.preventDefault();runTog=!runTog;$('tRun').classList.toggle('on',runTog);});
+
+/* ================= গেম লুপ ================= */
+function blocked(x,z){
+  const r=0.38;
+  if(P.outside){
+    if(Math.abs(x)>36||Math.abs(z)>36)return true;
+    if(Math.abs(x)<FW/2+0.8&&Math.abs(z)<FD/2+0.8)return true;
+    return false;
+  }
+  if(Math.abs(x)>FW/2-0.7||Math.abs(z)>FD/2-0.7)return true;
+  for(const c of floors[P.floor].col)if(x>c.x1-r&&x<c.x2+r&&z>c.z1-r&&z<c.z2+r)return true;
+  return false;
+}
+function tryMove(mx,mz){if(!blocked(P.x+mx,P.z))P.x+=mx;if(!blocked(P.x,P.z+mz))P.z+=mz;}
+let moving=false,lastStep=0;
+let runTog=false;
+function movePlayer(dt){
+  moving=false;
+  if(ride.active)return;
+  if(!dialogOpen){
+    const ix=clamp((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joyVec.x,-1,1);
+    const iz=clamp((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joyVec.y,-1,1);
+    const fx=-Math.sin(yaw),fz=-Math.cos(yaw),rx=-fz,rz=fx;
+    let dx=fx*iz+rx*ix,dz=fz*iz+rz*ix;const len=Math.hypot(dx,dz);
+    if(len>0){
+      dx/=len;dz/=len;moving=true;
+      const run=runTog||keys.ShiftLeft||keys.ShiftRight;
+      tryMove(dx*(run?6.5:3.6)*dt,dz*(run?6.5:3.6)*dt);targetRot=Math.atan2(dx,dz);
+      walkPh+=dt*(run?11:8);
+      const stp=Math.floor(walkPh/Math.PI);
+      if(stp!==lastStep){lastStep=stp;SFX.play('step');if(Math.random()<.12)SFX.play('squeak');}
+    }
+  }
+  let d=targetRot-player.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));player.rotation.y+=d*Math.min(1,12*dt);
+  const u=player.userData,a=moving?Math.sin(walkPh)*0.7:0;
+  u.legL.rotation.x+=(a-u.legL.rotation.x)*Math.min(1,15*dt);u.legR.rotation.x+=(-a-u.legR.rotation.x)*Math.min(1,15*dt);
+  u.armL.rotation.x+=(-a-u.armL.rotation.x)*Math.min(1,15*dt);u.armR.rotation.x+=(a-u.armR.rotation.x)*Math.min(1,15*dt);
+  if(!P.outside)player.position.y=P.floor*H;else player.position.y=0;
+}
+const NPCs_=()=>NPCS.concat(DECO);
+/* তেলের ফোঁটা */
+const DROPS=[];
+const dropGeo=new THREE.SphereGeometry(0.045,8,6);
+const dropMat=new THREE.MeshStandardMaterial({color:0xd4a017,roughness:.2,metalness:.3,emissive:0x553300});
+function spawnDrop(n){
+  if(DROPS.length>90)return;
+  const g=floors[n.floor].g,m=new THREE.Mesh(dropGeo,dropMat),r=n.mesh.rotation.y;
+  m.position.set(n.x+Math.sin(r)*0.45+(Math.random()-.5)*.25,1.15,n.z+Math.cos(r)*0.45+(Math.random()-.5)*.25);
+  g.add(m);DROPS.push({m,g,vy:0.5+Math.random()*0.6});
+}
+function updateDrops(dt){
+  for(let i=DROPS.length-1;i>=0;i--){
+    const d=DROPS[i];d.vy-=9*dt;d.m.position.y+=d.vy*dt;
+    if(d.m.position.y<0.03){d.g.remove(d.m);DROPS.splice(i,1);}
+  }
+}
+function animNPCs(dt,t){
+  for(const n of NPCs_()){
+    const same=n.floor===P.floor;
+    const dist=same?Math.hypot(P.x-n.x,P.z-n.z):99;
+    const freeze=dist<3.4||(dialogOpen&&dist<5);
+    const u=n.mesh.userData;
+    let walking=false,tr=n.baseRot;
+    // হাঁটা / দৌড়
+    if(n.beh==='patrol'){
+      if(!freeze){
+        if(n.wait>0)n.wait-=dt;
+        else{
+          const w=n.route[n.wp],dx=w.x-n.x,dz=w.z-n.z,d=Math.hypot(dx,dz);
+          if(d<0.15){n.wp=(n.wp+1)%n.route.length;n.wait=0.8+Math.random()*2.5;}
+          else{const s=Math.min(d,n.speed*dt);n.x+=dx/d*s;n.z+=dz/d*s;walking=true;n.dir=Math.atan2(dx,dz);}
+        }
+      }
+      tr=n.dir??n.baseRot;
+    }
+    // প্লেয়ারের দিকে ফেরা
+    if(dist<(n.beh==='flatter'?3.4:6))tr=Math.atan2(P.x-n.x,P.z-n.z);
+    let d=tr-n.mesh.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));n.mesh.rotation.y+=d*Math.min(1,(walking?10:6)*dt);
+    // পোজ
+    const k=Math.min(1,14*dt),set=(l,v)=>{l.rotation.x+=(v-l.rotation.x)*k;};
+    let bow=0,bob=0;
+    if(walking){
+      n.ph+=dt*(n.speed>1.5?11:7);
+      const a=Math.sin(n.ph)*(n.speed>1.5?1.0:0.7);
+      set(u.legL,a);set(u.legR,-a);set(u.armL,-a);set(u.armR,a);
+      bob=Math.abs(Math.sin(n.ph))*(n.speed>1.5?0.06:0.03);
+      bow=n.speed>1.5?0.18:0.03;   // দৌড়ানোর সময় সামনে ঝুঁকে
+    }else if(n.beh==='work'){
+      const ty=Math.sin(t*14+n.bt)*0.14;
+      set(u.armL,-1.15+ty);set(u.armR,-1.15-ty);set(u.legL,0);set(u.legR,0);
+      bow=0.08+Math.sin(t*2+n.bt)*0.03;
+    }else if(n.beh==='flatter'){
+      const ty=Math.sin(t*11+n.bt)*0.18;   // হাত কচলানো
+      set(u.armL,-1.3+ty);set(u.armR,-1.3-ty);set(u.legL,0);set(u.legR,0);
+      bow=0.2+Math.sin(t*3+n.bt)*0.16;     // ঝুঁকে সালাম
+      bob=Math.abs(Math.sin(t*3+n.bt))*0.02;
+      if(same){
+        n.dtm=(n.dtm||0)-dt;
+        if(n.dtm<=0){n.dtm=0.22;spawnDrop(n);if(dist<9&&Math.random()<.2)SFX.play('squelch');}
+      }
+      n.bt2=(n.bt2||0)-dt;
+      if(n.bt2<=0){
+        n.bt2=3.2;n.li=(n.li+1)%FLAT_LINES.length;
+        n.bubble.material.map=bubbleTex(FLAT_LINES[n.li]);n.bubble.material.needsUpdate=true;
+      }
+    }else{
+      set(u.legL,0);set(u.legR,0);set(u.armL,0);set(u.armR,0);
+    }
+    n.mesh.rotation.x+=(bow-n.mesh.rotation.x)*k;
+    n.mesh.position.set(n.x,bob+Math.sin(t*1.5+n.ph)*0.005,n.z);
+    if(n.colRef){n.colRef.x1=n.x-.35;n.colRef.x2=n.x+.35;n.colRef.z1=n.z-.35;n.colRef.z2=n.z+.35;}
+  }
+}
+let typeT=0;
+const holdbar=$('holdbar'),promptEl=$('prompt');
+function interact(dt){
+  cur=null;
+  if(dialogOpen||ride.active){promptEl.style.display='none';holdbar.style.display='none';return;}
+  const m=S.mission,st=m&&m.steps[m.idx];let best=1e9;
+  if(P.outside){
+    const dd=Math.hypot(P.x-DOOR_OUT.x,P.z-DOOR_OUT.z);
+    if(dd<2.8){cur={type:'door'};best=dd;}
+    const txt2=cur?'E — অফিসে ঢুকুন 🏢':'';
+    promptEl.style.display=txt2?'block':'none';promptEl.textContent=txt2;
+    return;
+  }
+  const de=Math.hypot(P.x-ELEV.x,P.z-ELEV.z);
+  if(de<2.6){cur={type:'elev'};best=de;}
+  if(P.floor===0){
+    const dd=Math.hypot(P.x-DOOR_IN.x,P.z-DOOR_IN.z);
+    if(dd<2.2&&dd<best){best=dd;cur={type:'door'};}
+  }
+  for(const n of NPCS){
+    if(n.floor!==P.floor)continue;
+    const d=Math.hypot(P.x-n.x,P.z-n.z),dd=(st&&st.kind==='npc'&&st.ref===n.id)?d-1:d;
+    if(d<3.4&&dd<best){best=dd;cur={type:'npc',n};}
+  }
+  if(st&&st.kind==='station'){
+    const s=STATIONS.find(x=>x.id===st.ref);
+    if(s&&s.floor===P.floor){const d=Math.hypot(P.x-s.x,P.z-s.z);if(d<1.8&&d-1<best){cur={type:'station',s,st};}}
+  }
+  let txt='';
+  if(cur){
+    if(cur.type==='elev')txt=`🛗 E: ওপরে ▲ · Q: নিচে ▼${P.floor===NF-1?' (এটাই সর্বোচ্চ তলা)':''}`;
+    else if(cur.type==='door')txt='E — অফিসের বাইরে যান 🚶';
+    else if(cur.type==='npc')txt=`E — ${cur.n.name}-এর সাথে কথা বলুন`;
+    else txt=`E ধরে রাখুন — ${cur.st.label}`;
+  }
+  promptEl.style.display=txt?'block':'none';promptEl.textContent=txt;
+  if(cur&&cur.type==='station'&&keys.KeyE){
+    holdT+=dt;typeT-=dt;if(typeT<=0){typeT=0.11;SFX.play('type');}
+    holdbar.style.display='block';holdbar.firstChild.style.width=clamp(holdT/cur.st.hold,0,1)*100+'%';
+    if(holdT>=cur.st.hold){holdT=0;keys.KeyE=false;holdbar.style.display='none';completeStep();}
+  }else{holdT=0;holdbar.style.display='none';}
+}
+function updateCamera(dt){
+  const tx=P.x,ty=(P.outside?0:player.position.y)+1.5,tz=P.z,cp=Math.cos(pitch);
+  const bx=P.outside?32:FW/2-0.4,bz=P.outside?32:FD/2-0.4;
+  const cx=clamp(tx+Math.sin(yaw)*cp*camDist,-bx,bx);
+  const cz=clamp(tz+Math.cos(yaw)*cp*camDist,-bz,bz);
+  const pf=P.outside?0:(ride.active&&ride.phase==='move'?Math.min(ride.from,ride.to):P.floor);
+  const cyLo=P.outside?0.6:pf*H+0.5,cyHi=P.outside?30:pf*H+H-0.35;
+  const cy=clamp(ty+Math.sin(pitch)*camDist,cyLo,cyHi);
+  const k=1-Math.pow(0.0005,dt);
+  camera.position.x+=(cx-camera.position.x)*k;camera.position.y+=(cy-camera.position.y)*k;camera.position.z+=(cz-camera.position.z)*k;
+  camera.lookAt(tx,ty+0.1,tz);
+}
+let hudT=0,last=performance.now();
+function loop(now){
+  requestAnimationFrame(loop);
+  const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now/1000;
+  if(running){
+    updateRide(dt);movePlayer(dt);animNPCs(dt,t);updateDrops(dt);interact(dt);updateCamera(dt);
+    if(S.mission&&TARGET){
+      const st=S.mission.steps[S.mission.idx];
+      if(st&&st.kind==='npc'){const nn=NPCS.find(x=>x.id===st.ref);if(nn){marker.position.x=nn.x;marker.position.z=nn.z;TARGET.x=nn.x;TARGET.z=nn.z;}}
+    }
+    if(!dialogOpen){S.monthT+=dt;if(S.monthT>=MONTH_SEC){S.monthT=0;payday();}}
+    marker.material.opacity=0.28+Math.sin(t*3)*0.1;marker.rotation.y+=dt;
+    sun.position.set(P.x+15,(P.outside?NF*H/2:P.floor*H)+25,P.z+10);sun.target.position.set(P.x,P.outside?0:P.floor*H,P.z);
+    hudT-=dt;if(hudT<=0){hudT=0.25;hud();}
+  }
+  renderer.render(scene,camera);
+}
+
+/* ================= শুরু ================= */
+function begin(){
+  $('start').style.display='none';running=true;SFX.init();SFX.play('boing');
+  setFloor(P.floor,false);setOutside(P.outside);hud();
+  toast(P.outside?'🏢 সামনের দরজায় E চেপে অফিসে ঢুকুন — লিফটে চড়ে ২য় তলায় যান':'🏢 স্বাগতম! লিফটে চড়ে আপনার বসের কাছ থেকে মিশন নিন।');
+  try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}
+}
+$('btnNew').onclick=()=>{S=newState();Object.assign(P,{x:-2,z:20,floor:0,outside:true});yaw=Math.PI*0.85;begin();};
+if(localStorage.getItem(KEY)){$('btnCont').style.display='inline-block';}
+$('btnCont').onclick=()=>{if(load())begin();};
+setFloor(0,false);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
