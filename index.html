@@ -479,10 +479,10 @@ function buildFloor(i){
 function deskRows(c,fi,xs,zs){let n=0;for(const z of zs)for(const x of xs)desk(c,fi,x,z,'d'+(n++));}
 
 function furnish0(c){
-  box(c,4.4,1.05,1.0,-2,0,11,mats.wood2,true);box(c,4.6,0.08,1.2,-2,1.05,11,mats.stone);
-  const rl=label('রিসেপশন');rl.position.set(-2,2.3,11);c.g.add(rl);
-  box(c,0.5,0.3,0.03,-3,1.13,11.2,mats.dark);
-  addNPC({id:'rina',name:'রিনা',title:'রিসেপশনিস্ট',role:'coworker',floor:0,x:-2,z:12.7,rot:Math.PI,look:{shirt:0xc026d3,pants:0x1f2937,hair:0x111111,longHair:true}});
+  box(c,4.4,1.05,1.0,-7.5,0,11,mats.wood2,true);box(c,4.6,0.08,1.2,-7.5,1.05,11,mats.stone);
+  const rl=label('রিসেপশন');rl.position.set(-7.5,2.3,11);c.g.add(rl);
+  box(c,0.5,0.3,0.03,-8.5,1.13,11.2,mats.dark);
+  addNPC({id:'rina',name:'রিনা',title:'রিসেপশনিস্ট',role:'coworker',floor:0,x:-7.5,z:12.7,rot:Math.PI,look:{shirt:0xc026d3,pants:0x1f2937,hair:0x111111,longHair:true}});
   // প্যান্ট্রি
   box(c,6,0.9,0.7,-16,0,13.5,mats.wood2,true);box(c,6.2,0.06,0.8,-16,0.9,13.5,mats.stone);
   box(c,0.9,1.8,0.8,-20,0,13.5,mats.white,true);box(c,0.35,0.45,0.3,-15,0.96,13.5,mats.dark);
@@ -493,11 +493,11 @@ function furnish0(c){
   box(c,0.6,0.25,0.4,5,0.95,13.25,mats.white);
   const cfl=label('কফি কর্নার ☕');cfl.position.set(5,2.6,13.6);c.g.add(cfl);
   STATIONS.push({id:'f0_coffee',floor:0,x:5,z:12.7,label:'কফি মেশিন'});
-  STATIONS.push({id:'f0_rec',floor:0,x:2.5,z:12.3,label:'রিসেপশন'});
+  STATIONS.push({id:'f0_rec',floor:0,x:-4.5,z:12.3,label:'রিসেপশন'});
   deskRows(c,0,[-16,-8,0,8,16],[-9,-1]);
   addNPC({id:'karim',name:'করিম',title:'সিনিয়র কলিগ',role:'coworker',floor:0,x:-12,z:-4.8,rot:Math.PI/2,look:{shirt:0x16a34a,pants:0x374151,hair:0x2a1b12}});
   addNPC({id:'sumon',name:'সুমন',title:'প্রতিদ্বন্দ্বী কলিগ',role:'coworker',floor:0,x:4,z:-4.8,rot:-Math.PI/2,look:{shirt:0xea580c,pants:0x111827,hair:0x111111,tie:0x1d4ed8}});
-  addNPC({deco:true,id:'d0a',name:'চামচা পল্টু',title:'তেলের ড্রাম 🛢️',role:'deco',floor:0,x:-5.2,z:9.6,rot:0.8,beh:'flatter',look:{shirt:0xfacc15,pants:0x374151,hair:0x111111,tie:0x16a34a}});
+  addNPC({deco:true,id:'d0a',name:'চামচা পল্টু',title:'তেলের ড্রাম 🛢️',role:'deco',floor:0,x:-10.5,z:9.4,rot:0.8,beh:'flatter',look:{shirt:0xfacc15,pants:0x374151,hair:0x111111,tie:0x16a34a}});
   addNPC({deco:true,id:'d0b',name:'পিয়ন কাশেম',title:'দৌড়বিদ চা-ওয়ালা ☕',role:'deco',floor:0,x:-10,z:6,rot:0,beh:'patrol',speed:2.8,route:[{x:-12,z:6},{x:12,z:6}],look:{shirt:0x94a3b8,pants:0x1f2937,hair:0x333333}});
   printer(c,0,19,-12,'p1');printer(c,0,-19,-12,'p2');
   genNPC(0,'ইন্টার্ন',8);
@@ -1155,9 +1155,19 @@ let moving=false,lastStep=0;
 let runTog=false;
 let slipT=0;
 function startSlip(){slipT=1.7;toast('🛢️ তেলে পা হড়কালে পড়ে গেলেন! 🤕','bad');}
+function unstick(){
+  if(P.outside||!blocked(P.x,P.z))return;
+  let best=null,bd=1e9;
+  for(let a=0;a<Math.PI*2;a+=Math.PI/12)for(let r=0.6;r<=3.2;r+=0.4){
+    const x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r;
+    if(!blocked(x,z)&&r<bd){bd=r;best={x,z};}
+  }
+  if(best){P.x=best.x;P.z=best.z;player.position.set(P.x,player.position.y,P.z);toast('🧲 আটকে পড়া জায়গা থেকে মুক্ত করা হলো');}
+}
 function movePlayer(dt){
   moving=false;
   if(ride.active)return;
+  unstick();
   if(slipT>0){
     slipT-=dt;
     const e=1.7-slipT,u=player.userData;
@@ -1175,7 +1185,9 @@ function movePlayer(dt){
     if(len>0){
       dx/=len;dz/=len;moving=true;
       const run=runTog||keys.ShiftLeft||keys.ShiftRight;
-      tryMove(dx*(run?6.5:3.6)*dt,dz*(run?6.5:3.6)*dt);targetRot=Math.atan2(dx,dz);
+      let rem=Math.min(dt,0.4)*(run?6.5:3.6);
+      do{const st=Math.min(rem,0.2);tryMove(dx*st,dz*st);rem-=st;}while(rem>0.001);
+      targetRot=Math.atan2(dx,dz);
       walkPh+=dt*(run?11:8);
       const stp=Math.floor(walkPh/Math.PI);
       if(stp!==lastStep){lastStep=stp;SFX.play('step');if(Math.random()<.12)SFX.play('squeak');}
@@ -1332,11 +1344,12 @@ function updateCamera(dt){
 let hudT=0,last=performance.now(),emaDt=0.016;
 function loop(now){
   requestAnimationFrame(loop);
-  const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now/1000;
+  const dtR=Math.min(0.5,(now-last)/1000);last=now;const t=now/1000;
+  const dt=Math.min(0.1,dtR);
   emaDt=emaDt*0.96+dt*0.04;
   if(emaDt>0.045&&pixRatio>0.75){pixRatio=Math.max(0.75,pixRatio-0.25);renderer.setPixelRatio(pixRatio);emaDt=0.02;}
   if(running){
-    updateRide(dt);movePlayer(dt);animNPCs(dt,t);updateDrops(dt);interact(dt);updateCamera(dt);
+    updateRide(dt);movePlayer(dtR);animNPCs(dt,t);updateDrops(dt);interact(dt);updateCamera(dt);
     if(S.mission&&TARGET){
       const st=S.mission.steps[S.mission.idx];
       if(st&&st.kind==='npc'){const nn=NPCS.find(x=>x.id===st.ref);if(nn){marker.position.x=nn.x;marker.position.z=nn.z;TARGET.x=nn.x;TARGET.z=nn.z;}}
