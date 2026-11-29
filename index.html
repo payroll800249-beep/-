@@ -1197,7 +1197,7 @@ function movePlayer(dt){
   const u=player.userData,a=moving?Math.sin(walkPh)*0.7:0;
   u.legL.rotation.x+=(a-u.legL.rotation.x)*Math.min(1,15*dt);u.legR.rotation.x+=(-a-u.legR.rotation.x)*Math.min(1,15*dt);
   u.armL.rotation.x+=(-a-u.armL.rotation.x)*Math.min(1,15*dt);u.armR.rotation.x+=(a-u.armR.rotation.x)*Math.min(1,15*dt);
-  if(!P.outside)player.position.y=P.floor*H;else player.position.y=0;
+  player.position.set(P.x,P.outside?0:P.floor*H,P.z);
 }
 const NPCs_=()=>NPCS.concat(DECO);
 /* তেলের ফোঁটা */
