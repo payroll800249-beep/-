@@ -1155,9 +1155,19 @@ let moving=false,lastStep=0;
 let runTog=false;
 let slipT=0;
 function startSlip(){slipT=1.7;toast('🛢️ তেলে পা হড়কালে পড়ে গেলেন! 🤕','bad');}
+function unstick(){
+  if(P.outside||!blocked(P.x,P.z))return;
+  let best=null,bd=1e9;
+  for(let a=0;a<Math.PI*2;a+=Math.PI/12)for(let r=0.6;r<=3.2;r+=0.4){
+    const x=P.x+Math.sin(a)*r,z=P.z+Math.cos(a)*r;
+    if(!blocked(x,z)&&r<bd){bd=r;best={x,z};}
+  }
+  if(best){P.x=best.x;P.z=best.z;player.position.set(P.x,player.position.y,P.z);toast('🧲 আটকে পড়া জায়গা থেকে মুক্ত করা হলো');}
+}
 function movePlayer(dt){
   moving=false;
   if(ride.active)return;
+  unstick();
   if(slipT>0){
     slipT-=dt;
     const e=1.7-slipT,u=player.userData;
@@ -1175,7 +1185,9 @@ function movePlayer(dt){
     if(len>0){
       dx/=len;dz/=len;moving=true;
       const run=runTog||keys.ShiftLeft||keys.ShiftRight;
-      tryMove(dx*(run?6.5:3.6)*dt,dz*(run?6.5:3.6)*dt);targetRot=Math.atan2(dx,dz);
+      let rem=Math.min(dt,0.4)*(run?6.5:3.6);
+      do{const st=Math.min(rem,0.2);tryMove(dx*st,dz*st);rem-=st;}while(rem>0.001);
+      targetRot=Math.atan2(dx,dz);
       walkPh+=dt*(run?11:8);
       const stp=Math.floor(walkPh/Math.PI);
       if(stp!==lastStep){lastStep=stp;SFX.play('step');if(Math.random()<.12)SFX.play('squeak');}
@@ -1332,11 +1344,12 @@ function updateCamera(dt){
 let hudT=0,last=performance.now(),emaDt=0.016;
 function loop(now){
   requestAnimationFrame(loop);
-  const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now/1000;
+  const dtR=Math.min(0.5,(now-last)/1000);last=now;const t=now/1000;
+  const dt=Math.min(0.1,dtR);
   emaDt=emaDt*0.96+dt*0.04;
   if(emaDt>0.045&&pixRatio>0.75){pixRatio=Math.max(0.75,pixRatio-0.25);renderer.setPixelRatio(pixRatio);emaDt=0.02;}
   if(running){
-    updateRide(dt);movePlayer(dt);animNPCs(dt,t);updateDrops(dt);interact(dt);updateCamera(dt);
+    updateRide(dt);movePlayer(dtR);animNPCs(dt,t);updateDrops(dt);interact(dt);updateCamera(dt);
     if(S.mission&&TARGET){
       const st=S.mission.steps[S.mission.idx];
       if(st&&st.kind==='npc'){const nn=NPCS.find(x=>x.id===st.ref);if(nn){marker.position.x=nn.x;marker.position.z=nn.z;TARGET.x=nn.x;TARGET.z=nn.z;}}
