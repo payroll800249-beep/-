@@ -6,8 +6,8 @@
 <title>তেলবাজি — ইন্টার্ন থেকে CEO</title>
 <style>
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:#0b1220;font-family:'Noto Sans Bengali','Hind Siliguri','Segoe UI',system-ui,sans-serif;color:#e8eefc}
-canvas{display:block}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b1220;touch-action:none;overscroll-behavior:none;font-family:'Noto Sans Bengali','Hind Siliguri','Segoe UI',system-ui,sans-serif;color:#e8eefc}
+canvas{display:block;touch-action:none}
 .panel{position:fixed;background:rgba(10,16,30,.74);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5}
 #stats{top:12px;left:12px;width:270px}
 #mission{top:12px;right:12px;width:310px}
@@ -50,7 +50,7 @@ canvas{display:block}
 <div id="stats" class="panel"></div>
 <div id="mission" class="panel"></div>
 <div id="help" class="panel">
-<b>কন্ট্রোল</b><br>W A S D / অ্যারো = হাঁটা · Shift = দৌড়<br>মাউস (ক্লিক করে লক / ড্র্যাগ) = ক্যামেরা · স্ক্রল = জুম<br>E = কথা/ইন্টার‍্যাকশন (স্টেশনে ধরে রাখুন) · Q = লিফট নিচে<br>ডায়ালগে 1-9 কী বা বাটনে চাপে অপশন বাছুন · NPC-কে "🛢️ তেল মারুন"<br>M = মিউজিক · N = সাউন্ড ইফেক্ট<br>📱 মোবাইল: বাঁয়ে জয়স্টিক, স্ক্রিনে টেনে ক্যামেরা, ডানে E/Q/🏃 বাটন
+<b>কন্ট্রোল</b><br>W A S D / অ্যারো = হাঁটা · Shift = দৌড়<br>মাউস (ক্লিক করে লক / ড্র্যাগ) = ক্যামেরা · স্ক্রল = জুম<br>E = কথা/ইন্টার‍্যাকশন (স্টেশনে ধরে রাখুন) · Q = লিফট নিচে<br>ডায়ালগে 1-9 কী বা বাটনে চাপে অপশন বাছুন · NPC-কে "🛢️ তেল মারুন"<br>M = মিউজিক · N = সাউন্ড ইফেক্ট<br>📱 মোবাইল: বাঁয়ে জয়স্টিক, স্ক্রিনে টেনে ক্যামেরা, ডানে E/Q/🏃 বাটন<br>🛢️ ভুল মাত্রার তেল দিলে পিছলে পড়বেন — আগে পছন্দ বুঝে নিন!
 </div>
 <div id="prompt"></div>
 <div id="holdbar"><i></i></div>
@@ -175,8 +175,10 @@ const SFX=(()=>{
 })();
 
 /* ================= রেন্ডারার ও সিন ================= */
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const isCoarse=matchMedia('(pointer:coarse)').matches;
+const renderer=new THREE.WebGLRenderer({antialias:!isCoarse,powerPreference:'high-performance'});
+let pixRatio=Math.min(devicePixelRatio,isCoarse?1.2:1.5);
+renderer.setPixelRatio(pixRatio);
 renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -185,14 +187,15 @@ renderer.toneMappingExposure=1.05;
 document.body.prepend(renderer.domElement);
 const canvas=renderer.domElement;
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0xa8cdee);
-scene.fog=new THREE.Fog(0xa8cdee,60,260);
+const skyTex=(()=>{const c=document.createElement('canvas');c.width=32;c.height=256;const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#4f9fe0');gr.addColorStop(.55,'#a8cdee');gr.addColorStop(1,'#eaf3fb');g.fillStyle=gr;g.fillRect(0,0,32,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
+scene.background=skyTex;
+scene.fog=new THREE.Fog(0xb9d7ec,60,260);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,500);
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
 
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a8fa3,0.85));
 const sun=new THREE.DirectionalLight(0xfff1d6,0.7);
-sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+sun.castShadow=true;sun.shadow.mapSize.set(isCoarse?1024:2048,isCoarse?1024:2048);
 Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:0.5,far:90});
 sun.shadow.bias=-0.0005;
 scene.add(sun,sun.target);
@@ -210,6 +213,7 @@ function noiseFill(g,w,h,base,amt){
   for(let i=0;i<id.data.length;i+=4){const n=(Math.random()-.5)*amt;id.data[i]+=n;id.data[i+1]+=n;id.data[i+2]+=n;}
   g.putImageData(id,0,0);
 }
+const CARPET_COLORS=['#55627a','#6b5b4d','#3d4a3f','#4d3d5c','#3d5c52','#5c4d3d','#3d4a5c','#5c3d4a','#2f3b4f','#4a4440'];
 const carpet=c=>new THREE.MeshStandardMaterial({map:canvasTex(256,256,(g,w,h)=>noiseFill(g,w,h,c,34),FW/3,FD/3),roughness:.95});
 const tileMat=new THREE.MeshStandardMaterial({map:canvasTex(256,256,(g,w,h)=>{
   for(let y=0;y<2;y++)for(let x=0;x<2;x++){g.fillStyle=(x+y)%2?'#c9ced6':'#dde1e7';g.fillRect(x*128,y*128,128,128);}
@@ -234,7 +238,7 @@ const mats={
   pad:new THREE.MeshStandardMaterial({color:0x0e7490,emissive:0x22d3ee,emissiveIntensity:1.4,roughness:.3}),
   pot:new THREE.MeshStandardMaterial({color:0x8b4513,roughness:.8}),
   leaf:new THREE.MeshStandardMaterial({color:0x2f8f46,roughness:.8}),
-  carpets:['#55627a','#6b5b4d','#3d4a3f','#4d3d5c','#3d5c52','#5c4d3d','#3d4a5c','#5c3d4a','#2f3b4f','#4a4440'].map(cc=>carpet(cc))
+  carpets:CARPET_COLORS.map(cc=>carpet(cc))
 };
 
 /* শহরের স্কাইলাইন */
@@ -411,11 +415,11 @@ function genNPC(fi,dept,count){
   for(let i=0;i<count;i++){
     const female=Math.random()<.45;
     let name;do{name=(female?pick(FIRST_F):pick(FIRST_M))+' '+pick(LAST);}while(usedNames.has(name));usedNames.add(name);
-    const beh=pick(['work','work','work','patrol','flatter']);
+    const beh=pick(['work','work','patrol','patrol','flatter','flatter']);
     const pos=freeSpot(fi);
     const route=beh==='patrol'?(Math.random()<.5?[{x:-13,z:12.4},{x:13,z:12.4}]:[{x:-19.5,z:-11},{x:-19.5,z:11}]):undefined;
     addNPC({id:`g${fi}_${usedNames.size}`,gen:true,role:'coworker',floor:fi,name,
-      title:`${dept} ${pick(DEPT_TITLES)}`,x:pos.x,z:pos.z,rot:Math.random()*Math.PI*2,beh,speed:1.2+Math.random()*.4,route,
+      title:`${dept} ${pick(DEPT_TITLES)}`,x:pos.x,z:pos.z,rot:Math.random()*Math.PI*2,beh,speed:1.5+Math.random()*.7,route,
       look:{shirt:pick(SHIRTS),pants:pick([0x1f2937,0x374151,0x0f172a,0x334155]),skin:pick(SKINS),hair:pick([0x111111,0x2a1b12,0x3b2f2f,0x1a1a1a,0x4a3728]),
         tie:!female&&Math.random()<.3?pick(TIEC):null,longHair:female&&Math.random()<.85,glasses:Math.random()<.22,bald:!female&&Math.random()<.07,scale:.95+Math.random()*.12}});
   }
@@ -424,6 +428,7 @@ function addNPC(def){
   let meta=NPC_META[def.id]||{};
   if(def.gen)meta={voice:(def.look.longHair?300+Math.random()*120:110+Math.random()*180),taste:pick(['subtle','moderate','heavy']),beh:def.beh||'work'};
   const c=floors[def.floor];const mesh=makeHuman(def.look);
+  mesh.traverse(o=>{if(o.isMesh)o.castShadow=false;});
   mesh.position.set(def.x,0,def.z);mesh.rotation.y=def.rot||0;c.g.add(mesh);
   const lb=label(def.name,def.title);lb.position.set(0,2.2,0);mesh.add(lb);
   const n={...def,...meta,mesh,cd:0,fcd:0,baseRot:def.rot||0,wp:0,wait:Math.random()*2,ph:Math.random()*6,
@@ -462,7 +467,10 @@ function buildFloor(i){
   for(const z of[-12,0,12]){box(c,0.6,H,0.6,-FW/2+0.2,0,z,mats.wall);box(c,0.6,H,0.6,FW/2-0.2,0,z,mats.wall);}
   // লিফট
   const pad=new THREE.Mesh(new THREE.CylinderGeometry(1.4,1.4,0.1,32),mats.pad);pad.position.set(ELEV.x,0.05,ELEV.z);g.add(pad);
-  const ll=label('লিফট ▲▼');ll.position.set(ELEV.x,3.9,ELEV.z+1.6);g.add(ll);
+  const ll=label('লিফট ▲▼',FLOOR_NAMES[i]);ll.position.set(ELEV.x,3.9,ELEV.z+1.7);g.add(ll);
+  const stripeM=new THREE.MeshStandardMaterial({color:CARPET_COLORS[i],roughness:.55});
+  for(const z of[-FD/2+0.45,FD/2-0.45]){const st=new THREE.Mesh(new THREE.BoxGeometry(FW-1,0.16,0.12),stripeM);st.position.set(0,1.15,z);g.add(st);}
+  for(const x of[-FW/2+0.45,FW/2-0.45]){const st=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.16,FD-1),stripeM);st.position.set(x,1.15,0);g.add(st);}
   c.col.push({x1:ELEV.x-1.8,x2:ELEV.x-1.4,z1:ELEV.z-1.7,z2:ELEV.z+1.7},
              {x1:ELEV.x+1.4,x2:ELEV.x+1.8,z1:ELEV.z-1.7,z2:ELEV.z+1.7},
              {x1:ELEV.x-1.8,x2:ELEV.x+1.8,z1:ELEV.z+1.4,z2:ELEV.z+1.8});
@@ -589,7 +597,7 @@ function furnishTop(c){
 }
 /* ================= লিফট কেবিন (অ্যানিমেটেড) ================= */
 const cabin=new THREE.Group();scene.add(cabin);
-let doorL,doorR;
+let doorL,doorR,drawElevInd=null;
 function buildElevator(){
   const g=cabin;
   const fl=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,0.12,32),mats.dark);fl.position.y=0.06;fl.receiveShadow=true;g.add(fl);
@@ -603,7 +611,12 @@ function buildElevator(){
   const dM=new THREE.MeshStandardMaterial({color:0xc0c7d1,roughness:.25,metalness:.75});
   doorL=new THREE.Mesh(new THREE.BoxGeometry(0.85,2.7,0.05),dM);doorL.position.set(-0.425,1.4,-1.45);doorL.castShadow=true;g.add(doorL);
   doorR=new THREE.Mesh(new THREE.BoxGeometry(0.85,2.7,0.05),dM);doorR.position.set(0.425,1.4,-1.45);doorR.castShadow=true;g.add(doorR);
-  const ind=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.3,0.06),mats.screen);ind.position.set(0,2.98,-1.58);g.add(ind);
+  const indCv=document.createElement('canvas');indCv.width=128;indCv.height=64;
+  const indCtx=indCv.getContext('2d');
+  const indTex=new THREE.CanvasTexture(indCv);indTex.colorSpace=THREE.SRGBColorSpace;
+  drawElevInd=f=>{indCtx.fillStyle='#0b1220';indCtx.fillRect(0,0,128,64);indCtx.fillStyle='#7dd3fc';indCtx.font='bold 42px sans-serif';indCtx.textAlign='center';indCtx.textBaseline='middle';indCtx.fillText(bn(f+1),64,34);indTex.needsUpdate=true;};
+  const indM=new THREE.MeshStandardMaterial({map:indTex,emissiveMap:indTex,emissive:0xffffff,emissiveIntensity:.8,color:0x111827});
+  const ind=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.3,0.06),indM);ind.position.set(0,2.98,-1.58);g.add(ind);
   g.position.set(ELEV.x,0,ELEV.z);
 }
 /* ================= অফিসের বাইরে (এক্সটেরিয়র + প্রবেশদ্বার) ================= */
@@ -629,6 +642,24 @@ function buildExterior(){
   mk(0.18,3.0,0.18,-4.0,1.5,FD/2+1.9);mk(0.18,3.0,0.18,0.0,1.5,FD/2+1.9);
   const sl=label('তেলবাজি টাওয়ার 🏢','প্রবেশ দ্বার — E');
   sl.position.set(-2,4.6,FD/2+1.2);ext.add(sl);
+  const plaza=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.MeshStandardMaterial({map:canvasTex(256,256,(g,w,h)=>{noiseFill(g,w,h,'#8f9299',16);g.strokeStyle='#7a7d84';g.lineWidth=2;for(let i=0;i<=w;i+=32){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(w,i);g.stroke();}},10,10),roughness:.95}));
+  plaza.rotation.x=-Math.PI/2;plaza.position.y=0.02;plaza.receiveShadow=true;ext.add(plaza);
+  const treeM=new THREE.MeshStandardMaterial({color:0x5d4037,roughness:.9}),leafM=new THREE.MeshStandardMaterial({color:0x2e7d32,roughness:.9});
+  for(const [tx,tz] of [[-9,21],[6,21],[-14,26],[12,26],[-6,30],[9,30]]){
+    const tr=new THREE.Mesh(new THREE.CylinderGeometry(.14,.2,2.2,8),treeM);tr.position.set(tx,1.1,tz);tr.castShadow=true;ext.add(tr);
+    const lf=new THREE.Mesh(new THREE.IcosahedronGeometry(1.15,1),leafM);lf.position.set(tx,2.7,tz);lf.castShadow=true;ext.add(lf);
+  }
+  const benchM=new THREE.MeshStandardMaterial({color:0x6d4c41,roughness:.85});
+  for(const [bx,bz] of [[3,18.6],[-7,18.6]]){
+    const b=new THREE.Mesh(new THREE.BoxGeometry(2.2,.12,.55),benchM);b.position.set(bx,.5,bz);b.castShadow=true;ext.add(b);
+    for(const lx of[-0.9,0.9]){const lg=new THREE.Mesh(new THREE.BoxGeometry(.12,.5,.5),benchM);lg.position.set(bx+lx,.25,bz);ext.add(lg);}
+  }
+  const poleM=new THREE.MeshStandardMaterial({color:0x37474f,roughness:.6,metalness:.4});
+  for(const [lx,lz] of [[-11,17.5],[7,17.5]]){
+    const p=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,4.2,8),poleM);p.position.set(lx,2.1,lz);ext.add(p);
+    const lb=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),new THREE.MeshStandardMaterial({color:0xfff3c4,emissive:0xffe08a,emissiveIntensity:.9}));lb.position.set(lx,4.3,lz);ext.add(lb);
+    const pl=new THREE.PointLight(0xffe0a0,10,0,2);pl.position.set(lx,4.1,lz);ext.add(pl);
+  }
   ext.visible=false;
 }
 for(let i=0;i<NF;i++)buildFloor(i);
@@ -653,7 +684,7 @@ function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.S){S=O
 
 function setFloor(f,place=true){
   P.floor=f;floors.forEach((c,i)=>c.g.visible=i===f);
-  cabin.position.y=f*H;setDoors(0);
+  cabin.position.y=f*H;setDoors(0);if(drawElevInd)drawElevInd(f);
   if(place){P.x=ELEV.x-2.2;P.z=ELEV.z;}
   player.position.set(P.x,f*H,P.z);updateMarker();
   camera.position.set(P.x+3,f*H+3,P.z+5);
@@ -689,7 +720,7 @@ function updateRide(dt){
     ride.t=Math.min(1,ride.t+dt/ride.dur);
     const k=ride.t<.5?2*ride.t*ride.t:1-Math.pow(-2*ride.t+2,2)/2;
     const y=THREE.MathUtils.lerp(ride.from*H,ride.to*H,k);
-    cabin.position.y=y;P.x=ELEV.x;P.z=ELEV.z;
+    cabin.position.y=y;P.x=ELEV.x;P.z=ELEV.z;if(drawElevInd)drawElevInd(Math.round(y/H));
     player.position.set(ELEV.x,y,ELEV.z);
     if(ride.t>=1){
       P.floor=ride.to;setFloor(ride.to,false);P.x=ELEV.x;P.z=ELEV.z;
@@ -889,17 +920,20 @@ function chat(n){
 const TASTE_TXT=['সূক্ষ্ম, সংযত প্রশংসা','মাঝারি মাত্রার তেল','গলা-ফাটানো ফুল তেল'];
 const LV_NAMES=['সূক্ষ্ম','মাঝারি','ফুল-ড্রাম 🛢️🛢️🛢️'];
 const TASTE_IDX={subtle:0,moderate:1,heavy:2};
+const OIL_ASK=['কতটা তেল ঢালবেন?','তেলের বোতলটা কেমন হবে?','আজ কী পরিমাণ তেল খাটাবেন?','তেল-মাখানো প্রশংসার ডোজ কতটা দেবেন?','শুনেছি আপনার পকেটে তেলের বোতল — কতটা ঢালবেন?'];
+const OIL_BACK=['"এই যে! এবার আমি তোমাকে তেল মারলাম 🛢️ হা হা!"','"তেলের হিসাব সমান — নাও, তোমার পালা! 🛢️😄"','"বাহ্‌, ভালো তেল! এবার আমার চালানোর পালা! 🛢️"'];
+const SCOLDS=['"আরে বাবা! তেলে পা দিলে সাবধানে হাঁটতে হয়!"','"আই গো! তেলে হড়কে পড়লেন তো! সামলে হাঁটুন!"','"এ কেমন করলেন! তেল মাপে মাপে দিতে হয়!"','"দাঁড়ান, হাত-মুখ সামলান — তেলে মাখা গেল এমনি!"'];
 const COMP=[
- ['"আপনার প্রেজেন্টেশনটা সত্যিই গোছানো ছিল।"','"আজকের সিদ্ধান্তটা বেশ ভেবেচিন্তে নেওয়া মনে হলো।"','"আপনার সময়জ্ঞান শেখার মতো।"'],
- ['"আপনার মতো লিডার পেয়ে আমরা ভাগ্যবান!"','"এই টিম আপনার জন্যই এতদূর এসেছে।"','"আপনার নেতৃত্বে কাজ করাটাই এক শিক্ষা!"'],
- ['"স্যার, আপনি তো অফিসের সূর্য — আপনি না থাকলে সবাই অন্ধকারে!"','"আপনার বুদ্ধির কাছে গুগলও হার মানে, স্যার!"','"আপনাকে দেখেই তো রোজ সকালে ঘুম থেকে উঠি!"']
+ ['"আপনার প্রেজেন্টেশনটা সত্যিই গোছানো ছিল।"','"আজকের সিদ্ধান্তটা বেশ ভেবেচিন্তে নেওয়া মনে হলো।"','"আপনার সময়জ্ঞান শেখার মতো।"','"আপনার রিপোর্টের ফরম্যাট নকল করার ইচ্ছে করে!"','"মিটিংয়ে আপনার কথাটাই সবচেয়ে যুক্তিসংগত ছিল।"'],
+ ['"আপনার মতো লিডার পেয়ে আমরা ভাগ্যবান!"','"এই টিম আপনার জন্যই এতদূর এসেছে।"','"আপনার নেতৃত্বে কাজ করাটাই এক শিক্ষা!"','"ডেডলাইনের আগেই কাজ শেষ — এটা আপনার জাদুই!"','"আপনি এক মিনিটে যা সমাধান দেন, আমরা দিনভর ভাবি!"'],
+ ['"স্যার, আপনি তো অফিসের সূর্য — আপনি না থাকলে সবাই অন্ধকারে!"','"আপনার বুদ্ধির কাছে গুগলও হার মানে, স্যার!"','"আপনাকে দেখেই তো রোজ সকালে ঘুম থেকে উঠি!"','"এই কোম্পানি আপনার পায়ের ধুলোও হতে পারে না, স্যার!"','"স্যার, আপনার হাতের তেলের গন্ধেই ব্যবসা চলে!"']
 ];
 function flatter(n,onOk,force){
   if(!force&&performance.now()<(n.fcd||0)){say(n.name,'এই মাত্র তো তেল দিলেন! একটু অপেক্ষা করুন, নইলে সন্দেহ করবে।',[]);return;}
   const kn=S.known[n.id];
   const hint=kn!==undefined?`\n💡 আপনার জানা: ${n.name} পছন্দ করেন — ${TASTE_TXT[kn]}`:'\n(কার কতটা তেল পছন্দ, আগে বুঝে নিন!)';
-  const picks=COMP.map(pick);
-  say(n.name,'কতটা তেল ঢালবেন?'+hint,[0,1,2].map(i=>({t:`${LV_NAMES[i]} — ${picks[i]}`,f:()=>resolveOil(n,i,onOk)})));
+  const picks=COMP.map(a=>pick(a));
+  say(n.name,pick(OIL_ASK)+hint,[0,1,2].map(i=>({t:`${LV_NAMES[i]} — ${picks[i]}`,f:()=>resolveOil(n,i,onOk)})));
 }
 function resolveOil(n,i,onOk){
   n.fcd=performance.now()+20000;
@@ -909,17 +943,35 @@ function resolveOil(n,i,onOk){
   if(diff===0){
     fx={xp:15,oil:2,[key]:10};if(n.role==='chairman')fx.rep=4;
     S.known[n.id]=taste;SFX.play('oil');setTimeout(()=>SFX.play('boing'),600);
+    if(n.role==='coworker')setTimeout(()=>oilBack(n),1100);
     text=pick(['ওনার মুখে চওড়া হাসি! তেল একদম জায়গামতো লেগেছে। 🤩','"আরে না না, তবে... বলতে থাকো!" — তেল ফুল কাজ করেছে। 😎']);
   }else if(diff===1){
     fx={xp:5,oil:1,[key]:5};SFX.play('ok');
     text='মন্দ না — একটু হাসলেন, তবে পুরোপুরি গলেননি। 🙂';
   }else{
-    fx={[key]:-6,rep:key==='rep'?-8:-2};S.known[n.id]=taste;SFX.play('sad');setTimeout(()=>SFX.play('honk'),1500);
-    text=`ওনার ভ্রু কুঁচকে গেল: "ঠাট্টা করছেন নাকি?" 😒\n💡 বোঝা গেল — ${n.name} পছন্দ করেন ${TASTE_TXT[taste]}।`;
+    fx={[key]:-6,rep:key==='rep'?-8:-2};S.known[n.id]=taste;
+    SFX.play('oil');setTimeout(()=>SFX.play('bonk'),700);setTimeout(()=>SFX.play('sad'),1500);
+    startSlip();
+    text=`🛢️ তেল বেশি ঢালা হয়ে গেল — আপনি নিজেই হড়কে পড়ে গেলেন! 🤕\n${n.name}: ${pick(SCOLDS)}\n💡 বোঝা গেল — ${n.name} পছন্দ করেন ${TASTE_TXT[taste]}।`;
   }
   applyFx(fx);
   say(n.name,text+'\n\n'+fxText(fx),[]);
   if(diff<2&&onOk)onOk();
+}
+function oilBack(n){
+  const line=pick(OIL_BACK);
+  if(!n.bubble){
+    const b=new THREE.Sprite(new THREE.SpriteMaterial({map:bubbleTex(line),transparent:true}));
+    b.scale.set(3.6,0.72,1);b.position.set(0,2.95,0);n.mesh.add(b);n.bubble=b;n.tmpBubble=true;
+  }else{
+    n.bubble.material.map=bubbleTex(line);n.bubble.material.needsUpdate=true;
+  }
+  for(let i=0;i<4;i++)setTimeout(()=>spawnDrop(n),i*180);
+  SFX.play('squelch');
+  setTimeout(()=>{
+    if(n.tmpBubble&&n.bubble){n.mesh.remove(n.bubble);n.bubble=null;n.tmpBubble=false;}
+    else if(n.bubble&&n.beh==='flatter'){n.bubble.material.map=bubbleTex(FLAT_LINES[n.li]);n.bubble.material.needsUpdate=true;}
+  },4200);
 }
 
 /* ================= প্রমোশন ================= */
@@ -1101,9 +1153,20 @@ function blocked(x,z){
 function tryMove(mx,mz){if(!blocked(P.x+mx,P.z))P.x+=mx;if(!blocked(P.x,P.z+mz))P.z+=mz;}
 let moving=false,lastStep=0;
 let runTog=false;
+let slipT=0;
+function startSlip(){slipT=1.7;toast('🛢️ তেলে পা হড়কালে পড়ে গেলেন! 🤕','bad');}
 function movePlayer(dt){
   moving=false;
   if(ride.active)return;
+  if(slipT>0){
+    slipT-=dt;
+    const e=1.7-slipT,u=player.userData;
+    player.rotation.x=e<0.25?-(e/0.25)*1.3:(e<1.2?-1.3:-1.3*(1-(e-1.2)/0.5));
+    if(slipT<=0)player.rotation.x=0;
+    for(const k of['legL','legR','armL','armR'])u[k].rotation.x+=(0-u[k].rotation.x)*Math.min(1,12*dt);
+    player.position.y=P.outside?0:P.floor*H;
+    return;
+  }
   if(!dialogOpen){
     const ix=clamp((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joyVec.x,-1,1);
     const iz=clamp((keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-joyVec.y,-1,1);
@@ -1160,8 +1223,21 @@ function animNPCs(dt,t){
       }
       tr=n.dir??n.baseRot;
     }
+    if(n.beh==='work'){
+      n.brk=(n.brk??6+Math.random()*20)-dt;
+      if(n.brk<=0&&!n.tgt&&!freeze)n.tgt={x:clamp(n.x+(Math.random()-.5)*12,-19,19),z:clamp(n.z+(Math.random()-.5)*9,-12,12)};
+    }
+    if(n.tgt){
+      if(!freeze){
+        const dx=n.tgt.x-n.x,dz=n.tgt.z-n.z,d=Math.hypot(dx,dz);
+        if(d<0.25){n.tgt=null;n.brk=10+Math.random()*22;}
+        else{const s2=Math.min(d,n.speed*.75*dt);n.x+=dx/d*s2;n.z+=dz/d*s2;walking=true;n.dir=Math.atan2(dx,dz);}
+      }
+      tr=n.dir??n.baseRot;
+    }
     // প্লেয়ারের দিকে ফেরা
     if(dist<(n.beh==='flatter'?3.4:6))tr=Math.atan2(P.x-n.x,P.z-n.z);
+    if(dist<=26){
     let d=tr-n.mesh.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));n.mesh.rotation.y+=d*Math.min(1,(walking?10:6)*dt);
     // পোজ
     const k=Math.min(1,14*dt),set=(l,v)=>{l.rotation.x+=(v-l.rotation.x)*k;};
@@ -1195,6 +1271,7 @@ function animNPCs(dt,t){
     }
     n.mesh.rotation.x+=(bow-n.mesh.rotation.x)*k;
     n.mesh.position.set(n.x,bob+Math.sin(t*1.5+n.ph)*0.005,n.z);
+    }
     if(n.colRef){n.colRef.x1=n.x-.35;n.colRef.x2=n.x+.35;n.colRef.z1=n.z-.35;n.colRef.z2=n.z+.35;}
   }
 }
@@ -1252,10 +1329,12 @@ function updateCamera(dt){
   camera.position.x+=(cx-camera.position.x)*k;camera.position.y+=(cy-camera.position.y)*k;camera.position.z+=(cz-camera.position.z)*k;
   camera.lookAt(tx,ty+0.1,tz);
 }
-let hudT=0,last=performance.now();
+let hudT=0,last=performance.now(),emaDt=0.016;
 function loop(now){
   requestAnimationFrame(loop);
   const dt=Math.min(0.05,(now-last)/1000);last=now;const t=now/1000;
+  emaDt=emaDt*0.96+dt*0.04;
+  if(emaDt>0.045&&pixRatio>0.75){pixRatio=Math.max(0.75,pixRatio-0.25);renderer.setPixelRatio(pixRatio);emaDt=0.02;}
   if(running){
     updateRide(dt);movePlayer(dt);animNPCs(dt,t);updateDrops(dt);interact(dt);updateCamera(dt);
     if(S.mission&&TARGET){
