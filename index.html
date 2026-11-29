@@ -176,7 +176,7 @@ const SFX=(()=>{
 
 /* ================= রেন্ডারার ও সিন ================= */
 const isCoarse=matchMedia('(pointer:coarse)').matches;
-const renderer=new THREE.WebGLRenderer({antialias:!isCoarse,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 let pixRatio=Math.min(devicePixelRatio,isCoarse?1.2:1.5);
 renderer.setPixelRatio(pixRatio);
 renderer.setSize(innerWidth,innerHeight);
@@ -195,7 +195,7 @@ addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.a
 
 scene.add(new THREE.HemisphereLight(0xffffff,0x8a8fa3,0.85));
 const sun=new THREE.DirectionalLight(0xfff1d6,0.7);
-sun.castShadow=true;sun.shadow.mapSize.set(isCoarse?1024:2048,isCoarse?1024:2048);
+sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);renderer.shadowMap.autoUpdate=false;sun.shadow.needsUpdate=true;
 Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:0.5,far:90});
 sun.shadow.bias=-0.0005;
 scene.add(sun,sun.target);
@@ -451,7 +451,7 @@ function buildFloor(i){
   for(let x=-18;x<=18;x+=9)for(let z=-10;z<=10;z+=10){
     const p=new THREE.Mesh(new THREE.BoxGeometry(3,0.08,1),mats.panel);p.position.set(x,H-0.05,z);g.add(p);
   }
-  for(const [x,z] of [[-14,-6],[0,-6],[14,-6],[-14,8],[0,8],[14,8]]){
+  for(const [x,z] of [[-14,-6],[14,-6],[0,8]]){
     const l=new THREE.PointLight(0xfff0d8,42,0,2);l.position.set(x,H-0.8,z);g.add(l);
   }
   // বাইরের দেয়াল + জানালা
@@ -1219,7 +1219,10 @@ function updateDrops(dt){
 function animNPCs(dt,t){
   for(const n of NPCs_()){
     const same=n.floor===P.floor;
-    const dist=same?Math.hypot(P.x-n.x,P.z-n.z):99;
+    const dxn=n.x-P.x,dzn=n.z-P.z;
+    const dist=same?Math.hypot(dxn,dzn):99;
+    const vis=same&&dist<32&&!(dist>7&&dxn*Math.sin(yaw)+dzn*Math.cos(yaw)>2);
+    if(n.mesh.visible!==vis)n.mesh.visible=vis;
     const freeze=dist<3.4||(dialogOpen&&dist<5);
     const u=n.mesh.userData;
     let walking=false,tr=n.baseRot;
@@ -1341,7 +1344,7 @@ function updateCamera(dt){
   camera.position.x+=(cx-camera.position.x)*k;camera.position.y+=(cy-camera.position.y)*k;camera.position.z+=(cz-camera.position.z)*k;
   camera.lookAt(tx,ty+0.1,tz);
 }
-let hudT=0,last=performance.now(),emaDt=0.016;
+let hudT=0,last=performance.now(),emaDt=0.016,shF=0;
 function loop(now){
   requestAnimationFrame(loop);
   const dtR=Math.min(0.5,(now-last)/1000);last=now;const t=now/1000;
@@ -1349,6 +1352,7 @@ function loop(now){
   emaDt=emaDt*0.96+dt*0.04;
   if(emaDt>0.045&&pixRatio>0.75){pixRatio=Math.max(0.75,pixRatio-0.25);renderer.setPixelRatio(pixRatio);emaDt=0.02;}
   if(running){
+    if((shF++&1)===0)sun.shadow.needsUpdate=true;
     updateRide(dt);movePlayer(dtR);animNPCs(dt,t);updateDrops(dt);interact(dt);updateCamera(dt);
     if(S.mission&&TARGET){
       const st=S.mission.steps[S.mission.idx];
