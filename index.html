@@ -193,12 +193,28 @@ scene.fog=new THREE.Fog(0xb9d7ec,60,260);
 const camera=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,0.1,500);
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();});
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x8a8fa3,0.85));
+const hemi=new THREE.HemisphereLight(0xffffff,0x8a8fa3,0.85);scene.add(hemi);
 const sun=new THREE.DirectionalLight(0xfff1d6,0.7);
 sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);renderer.shadowMap.autoUpdate=false;sun.shadow.needsUpdate=true;
 Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24,near:0.5,far:90});
 sun.shadow.bias=-0.0005;
 scene.add(sun,sun.target);
+function mkSky(top,mid,bot){const c=document.createElement('canvas');c.width=32;c.height=256;const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,top);gr.addColorStop(.55,mid);gr.addColorStop(1,bot);g.fillStyle=gr;g.fillRect(0,0,32,256);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+const PHASES=[
+ {name:'\ud83c\udf05 \u09b8\u0995\u09be\u09b2',sky:()=>mkSky('#6fa8dc','#c9e2f2','#ffe9c9'),fog:0xcfe3f0,sunC:0xffe2b0,sunI:.75,hemiI:.85,exp:1.0},
+ {name:'\u2600\ufe0f \u09a6\u09c1\u09aa\u09c1\u09b0',sky:()=>skyTex,fog:0xb9d7ec,sunC:0xfff1d6,sunI:.7,hemiI:.9,exp:1.05},
+ {name:'\ud83c\udf07 \u09b8\u09a8\u09cd\u09a7\u09cd\u09af\u09be',sky:()=>mkSky('#2d3a63','#b06a8f','#f5a05c'),fog:0x8f7a9a,sunC:0xff9d5c,sunI:.55,hemiI:.6,exp:.95},
+ {name:'\ud83c\udf19 \u09b0\u09be\u09a4',sky:()=>mkSky('#0b1026','#16203c','#22305a'),fog:0x101830,sunC:0x8ea8ff,sunI:.3,hemiI:.4,exp:.85}
+];
+let phaseIdx=-1;
+const phaseNow=()=>Math.min(3,Math.floor(S.monthT/MONTH_SEC*4));
+function applyPhase(i){
+  phaseIdx=i;const p=PHASES[i];
+  scene.background=p.sky();scene.fog.color.setHex(p.fog);
+  sun.color.setHex(p.sunC);sun.intensity=p.sunI;
+  hemi.intensity=p.hemiI;renderer.toneMappingExposure=p.exp;
+  sun.shadow.needsUpdate=true;
+}
 
 /* ================= টেক্সচার ও ম্যাটেরিয়াল ================= */
 function canvasTex(w,h,draw,rx=1,ry=1){
@@ -326,7 +342,7 @@ function longTable(c,x,z,w,d){
 }
 
 /* ================= মানুষ (প্লেয়ার/NPC) ================= */
-function makeHuman({shirt=0x3b82f6,pants=0x1f2937,skin=0xf1c27d,hair=0x1a1a1a,tie=null,longHair=false,glasses=false,bald=false,scale=1}={}){
+function makeHuman({shirt=0x3b82f6,pants=0x1f2937,skin=0xf1c27d,hair=0x1a1a1a,tie=null,longHair=false,glasses=false,bald=false,shoe=0x141414,scale=1}={}){
   const g=new THREE.Group();
   const m=col=>new THREE.MeshStandardMaterial({color:col,roughness:.72});
   g.rotation.order='YXZ';
@@ -363,7 +379,7 @@ function makeHuman({shirt=0x3b82f6,pants=0x1f2937,skin=0xf1c27d,hair=0x1a1a1a,ti
   const limb=(r,len,col,x,y,shoe)=>{
     const p=new THREE.Group();p.position.set(x,y,0);
     const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,4,10),m(col));mesh.position.y=-len/2-r*.6;mesh.castShadow=true;p.add(mesh);
-    if(shoe){const s=new THREE.Mesh(new THREE.BoxGeometry(.17,.09,.3),m(0x141414));s.position.set(0,-len-r*1.2+.03,.05);s.castShadow=true;p.add(s);}
+    if(shoe){const s=new THREE.Mesh(new THREE.BoxGeometry(.17,.09,.3),m(shoe));s.position.set(0,-len-r*1.2+.03,.05);s.castShadow=true;p.add(s);}
     g.add(p);return p;
   };
   g.userData={legL:limb(.085,.58,pants,-.12,1.0,true),legR:limb(.085,.58,pants,.12,1.0,true),
@@ -436,7 +452,7 @@ function addNPC(def){
   if(def.deco)DECO.push(n);
   else{n.colRef={x1:def.x-.35,x2:def.x+.35,z1:def.z-.35,z2:def.z+.35};c.col.push(n.colRef);NPCS.push(n);}
   if(n.beh==='flatter'){
-    const b=new THREE.Sprite(new THREE.SpriteMaterial({map:bubbleTex(FLAT_LINES[n.li]),transparent:true}));
+    const b=new THREE.Sprite(new THREE.SpriteMaterial({map:bubbleTex(n.role==='rival'?RIVAL_LINES:FLAT_LINES)[n.li],transparent:true}));
     b.scale.set(3.6,0.72,1);b.position.set(0,2.95,0);mesh.add(b);n.bubble=b;
   }
 }
@@ -499,6 +515,17 @@ function furnish0(c){
   addNPC({id:'sumon',name:'সুমন',title:'প্রতিদ্বন্দ্বী কলিগ',role:'coworker',floor:0,x:4,z:-4.8,rot:-Math.PI/2,look:{shirt:0xea580c,pants:0x111827,hair:0x111111,tie:0x1d4ed8}});
   addNPC({deco:true,id:'d0a',name:'চামচা পল্টু',title:'তেলের ড্রাম 🛢️',role:'deco',floor:0,x:-10.5,z:9.4,rot:0.8,beh:'flatter',look:{shirt:0xfacc15,pants:0x374151,hair:0x111111,tie:0x16a34a}});
   addNPC({deco:true,id:'d0b',name:'পিয়ন কাশেম',title:'দৌড়বিদ চা-ওয়ালা ☕',role:'deco',floor:0,x:-10,z:6,rot:0,beh:'patrol',speed:2.8,route:[{x:-12,z:6},{x:12,z:6}],look:{shirt:0x94a3b8,pants:0x1f2937,hair:0x333333}});
+  const canMat=new THREE.MeshStandardMaterial({color:0x5d4037,roughness:.7});
+  box(c,4.6,1.0,1.1,15.5,0,8.5,canMat,true);box(c,4.8,0.08,1.3,15.5,1.0,8.5,mats.stone);
+  box(c,1.6,0.9,0.7,15.5,0,10.2,mats.metal,false);
+  const cl=label('\u0995\u09cd\u09af\u09be\u09a8\u09cd\u099f\u09bf\u09a8 \ud83c\udf72','\u0996\u09be\u09ac\u09be\u09b0 \u00b7 \u099a\u09be \u00b7 \u0995\u09ab\u09bf \u00b7 \u0986\u09a1\u09cd\u09a1\u09be');cl.position.set(15.5,2.7,8.5);c.g.add(cl);
+  for(const [tx,tz] of [[11.5,4.5],[11.5,8]]){
+    box(c,1.7,0.08,1.0,tx,0.72,tz,mats.wood2,true);
+    box(c,0.12,0.72,0.12,tx-0.6,0,tz,mats.metal,false);box(c,0.12,0.72,0.12,tx+0.6,0,tz,mats.metal,false);
+  }
+  STATIONS.push({id:'f0_canteen',floor:0,x:15.5,z:7.1,label:'\u0995\u09cd\u09af\u09be\u09a8\u09cd\u099f\u09bf\u09a8 \u0995\u09be\u0989\u09a8\u09cd\u099f\u09be\u09b0',menu:'canteen'});
+  addNPC({id:'chef',gen:true,role:'coworker',floor:0,name:'\u0995\u09cd\u09af\u09be\u09a8\u09cd\u099f\u09bf\u09a8\u09c7\u09b0 '+pick(FIRST_M),title:'\u09b0\u09be\u0981\u09a7\u09c1\u09a8\u09bf-\u09ae\u09cd\u09af\u09be\u09a8\u09c7\u099c\u09be\u09b0 \ud83c\udf5b',x:15.5,z:10.1,rot:Math.PI,beh:'work',
+    look:{shirt:0xf5f5f4,pants:0x44403c,hair:0x1c1917}});
   printer(c,0,19,-12,'p1');printer(c,0,-19,-12,'p2');
   genNPC(0,'ইন্টার্ন',8);
   for(const [x,z] of [[-20,-13],[20,-13],[-20,6],[20,6],[0,-13]])plant(c,x,z);
@@ -584,13 +611,21 @@ function furnishTop(c){
   box(c,0.7,0.6,0.7,0,0,-11.4,mats.leather);box(c,0.7,0.8,0.1,0,0.6,-11.75,mats.leather);
   box(c,12,2.2,0.4,0,0,-13.1,mats.wood2,false);
   room(c,-14,-9,10,8,0x444444,'বোর্ডরুম');longTable(c,-14,-9,7,1.6);
-  STATIONS.push({id:'f9_board',floor:9,x:-14,z:-6.6,label:'মিটিং টেবিল'});
+  STATIONS.push({id:'f9_board',floor:9,x:-14,z:-6.6,label:'মিটিং টেবিল',menu:'ceo'});
   room(c,14.5,-9,9,8,0x3d3d5c,'চেয়ারম্যানের রুম');
   box(c,3,0.1,1.2,14.5,0.75,-9,mats.wood2,true);box(c,0.6,0.5,0.6,14.5,0,-11.6,mats.leather);
   addNPC({id:'chairman',name:'মি. চৌধুরী',title:'চেয়ারম্যান',role:'chairman',floor:9,x:14.5,z:-10.6,rot:0,look:{shirt:0x1e1b4b,pants:0x0b0b1a,hair:0xdddddd,tie:0xd4af37,glasses:true,bald:true}});
   addNPC({id:'secretary',gen:true,role:'coworker',floor:9,name:'সেক্রেটারি '+pick(FIRST_F),title:'এক্সিকিউটিভ সহকারী',x:-4,z:5.2,rot:Math.PI/2,beh:'work',
     look:{shirt:0xa78bfa,pants:0x1f2937,hair:0x111111,longHair:true,glasses:true}});
   genNPC(9,'এক্সিকিউটিভ',3);
+  const grassM=new THREE.MeshStandardMaterial({map:canvasTex(128,128,(g,w,h)=>noiseFill(g,w,h,'#4c8a4f',30),8,4),roughness:.95});
+  const gp=new THREE.Mesh(new THREE.PlaneGeometry(18,9.5),grassM);gp.rotation.x=-Math.PI/2;gp.position.set(2,0.03,6.8);gp.receiveShadow=true;c.g.add(gp);
+  for(const [px,pz] of [[-5,3],[2,3],[9,3],[-5,10.5],[9,10.5]])plant(c,px,pz);
+  const bm2=mats.wood;
+  box(c,2.4,0.12,0.6,0,0.45,6.4,bm2,true);box(c,2.4,0.5,0.12,0,0.78,6.7,bm2,false);
+  box(c,2.4,0.12,0.6,4,0.45,6.4,bm2,true);box(c,2.4,0.5,0.12,4,0.78,6.7,bm2,false);
+  const gl=label('\u099b\u09be\u09a6-\u09ac\u09be\u0997\u09be\u09a8 \ud83c\udf3f','\u09b6\u09b9\u09b0\u09c7\u09b0 \u09ad\u09bf\u09c9 \u00b7 \u09ac\u09bf\u09b6\u09cd\u09b0\u09be\u09ae');gl.position.set(2,2.5,6.8);c.g.add(gl);
+  STATIONS.push({id:'f9_garden',floor:9,x:2,z:9.2,label:'\u099b\u09be\u09a6-\u09ac\u09be\u0997\u09be\u09a8',menu:'garden'});
   printer(c,9,-19,12,'p1');
   sofa(c,-13,12.5);sofa(c,-8,12.5,mats.fabric);
   for(const [x,z] of [[-20,-13],[20,-13],[-20,5],[20,5]])plant(c,x,z);
@@ -666,16 +701,31 @@ for(let i=0;i<NF;i++)buildFloor(i);
 furnish0(floors[0]);furnish1(floors[1]);furnish2(floors[2]);
 for(let i=2;i<=8;i++)furnishGen(i,FLOORS_CFG[i]);
 furnishTop(floors[9]);
+const RIVAL_LINES=['\u0986\u099c \u09a4\u09cb\u09ae\u09be\u09b0 \u09aa\u09cd\u09b0\u099c\u09c7\u0995\u09cd\u099f \u09ab\u09c7\u09b2 \u0995\u09b0\u09ac\u09c7! \ud83d\ude08','\u09ac\u09b8\u09c7\u09b0 \u0995\u09be\u09a8 \u09ad\u09be\u09b0\u09c0 \u2014 \u09b8\u09ac \u09b6\u09c1\u09a8\u09c7 \u09b0\u09be\u0996\u099b\u09bf\u0964','\u09aa\u09cd\u09b0\u09ae\u09cb\u09b6\u09a8? \u0986\u09ae\u09bf \u0986\u0997\u09c7 \u09aa\u09be\u09ac!','\u0995\u09cd\u09b0\u09c7\u09a1\u09bf\u099f \u09a4\u09cb \u0986\u09ae\u09be\u09b0\u0987 \u09b9\u09ac\u09c7...','\u0985\u09ab\u09bf\u09b8\u09c7 \u0986\u099c \u09b7\u09a1\u09bc\u09af\u09bc\u09a8\u09cd\u09a4\u09cd\u09b0\u09c7\u09b0 \u0997\u09a8\u09cd\u09a7! \ud83d\ude08'];
+function addRivals(){
+  addNPC({id:'rival1',role:'rival',floor:2,name:'\u0996\u09cb\u09b0\u09b6\u09c7\u09a6',title:'\u09aa\u09cd\u09b0\u09a4\u09bf\u09a6\u09cd\u09ac\u09a8\u09cd\u09a6\u09cd\u09ac\u09c0 \u0995\u09b2\u09bf\u0997 \ud83d\udde1\ufe0f',x:-9,z:11,rot:0,beh:'flatter',speed:2.0,route:[{x:-9,z:11},{x:9,z:11}],
+    look:{shirt:0x111827,pants:0x0b0b1a,hair:0x111111,tie:0xdc2626,glasses:true}});
+  addNPC({id:'rival2',role:'rival',floor:6,name:'\u09aa\u09be\u09b0\u09ad\u09c7\u099c',title:'\u09aa\u09cd\u09b0\u09a4\u09bf\u09a6\u09cd\u09ac\u09a8\u09cd\u09a6\u09cd\u09ac\u09c0 \u0995\u09b2\u09bf\u0997 \ud83d\udde1\ufe0f',x:9,z:-4,rot:Math.PI/2,beh:'flatter',speed:2.0,
+    look:{shirt:0x1f2937,pants:0x111827,hair:0x2a1b12,tie:0x7f1d1d}});
+}
+addRivals();
 buildElevator();buildExterior();
 
 /* ================= প্লেয়ার ================= */
-const player=makeHuman({shirt:0xf8fafc,pants:0x1e293b,tie:0xb91c1c,hair:0x2b1b12});
+const DEFAULT_LOOK=()=>({shirt:0xf8fafc,pants:0x1e293b,tie:0xb91c1c,hair:0x2b1b12});
+let player=makeHuman(DEFAULT_LOOK());
+function rebuildPlayer(){
+  scene.remove(player);
+  player=makeHuman(S.look||DEFAULT_LOOK());
+  player.position.set(P.x,P.outside?0:P.floor*H,P.z);
+  scene.add(player);
+}
 scene.add(player);
 const P={x:-2,z:20,floor:0,outside:true};
 let yaw=Math.PI/2,pitch=0.4,camDist=5.8,walkPh=0,targetRot=0;
 
 /* ================= স্টেট ================= */
-const newState=()=>({rank:0,money:2000,xp:0,rep:40,boss:30,trust:30,oil:0,known:{},month:1,monthT:0,mission:null,missionsDone:0});
+const newState=()=>({rank:0,money:2000,xp:0,rep:40,boss:30,trust:30,oil:0,known:{},month:1,monthT:0,mission:null,missionsDone:0,energy:100,branches:0,cabinFloor:null,look:null,lastMeet:-1,lowWarn:false});
 let S=newState();
 let running=false,dialogOpen=false,cur=null,holdT=0,TARGET=null;
 
@@ -755,14 +805,17 @@ function bar(l,v,max,col,txt){
   return `<div class="lbl"><span>${l}</span><span>${txt??bn(Math.round(v))}</span></div><div class="bar"><i style="width:${clamp(v/max,0,1)*100}%;background:${col}"></i></div>`;
 }
 function hud(){
+  const pi=phaseNow();
+  if(pi!==phaseIdx){const pv=phaseIdx;applyPhase(pi);if(running&&pv>=0)toast(PHASES[pi].name+' \u2014 \u09b8\u09ae\u09af\u09bc \u09ac\u09a6\u09b2\u09c7 \u0997\u09c7\u09b2 \ud83d\udd52');}
   const r=S.rank,prev=r>0?XPREQ[r-1]:0,nxt=r<10?XPREQ[r]:prev;
   const cb=currentBoss();
   $('stats').innerHTML=`<b style="font-size:16px">${RANKS[r]}</b>
   <div class="sub">বেতন ${taka(SAL[r])}/মাস · মাস ${bn(S.month)}</div>
   <div class="sub">🧑‍💼 আপনার বস: <b>${cb?cb.name:'—'}</b> (${cb?FLOOR_NAMES[cb.floor].split(' — ')[0]:'—'})</div>
-  <div class="row">💰 <b>${taka(S.money)}</b> &nbsp; 🛢️ তেলের ভাণ্ডার: <b>${bn(S.oil)}</b></div>
+  <div class="row">💰 <b>${taka(S.money)}</b> &nbsp; 🛢️ তেলের ভাণ্ডার: <b>${bn(S.oil)}</b> &nbsp; 🕒 ${PHASES[phaseNow()].name}</div>
+  <div class="sub">🏢 শাখা: ${bn(S.branches||0)}টি</div>
   ${r<10?bar('XP (পরের পদ)',S.xp-prev,nxt-prev,'#38bdf8',`${bn(S.xp)}/${bn(nxt)}`):bar('XP',1,1,'#fbbf24','সর্বোচ্চ পদ 🏆')}
-  ${bar('সুনাম',S.rep,100,'#a78bfa')}${bar('বসের আস্থা',S.boss,100,'#f87171')}${bar('কলিগদের আস্থা',S.trust,100,'#34d399')}
+  ${bar('সুনাম',S.rep,100,'#a78bfa')}${bar('বসের আস্থা',S.boss,100,'#f87171')}${bar('কলিগদের আস্থা',S.trust,100,'#34d399')}${bar('⚡ এনার্জি',S.energy,100,'#facc15')}
   ${bar('পরের বেতন',S.monthT,MONTH_SEC,'#fbbf24',bn(Math.ceil(MONTH_SEC-S.monthT))+' সেকেন্ড')}`;
   const m=S.mission;let h='<b>📋 মিশন</b><br>';
   if(m){
@@ -970,7 +1023,7 @@ function oilBack(n){
   SFX.play('squelch');
   setTimeout(()=>{
     if(n.tmpBubble&&n.bubble){n.mesh.remove(n.bubble);n.bubble=null;n.tmpBubble=false;}
-    else if(n.bubble&&n.beh==='flatter'){n.bubble.material.map=bubbleTex(FLAT_LINES[n.li]);n.bubble.material.needsUpdate=true;}
+    else if(n.bubble&&n.beh==='flatter'){n.bubble.material.map=bubbleTex(n.role==='rival'?RIVAL_LINES:FLAT_LINES)[n.li];n.bubble.material.needsUpdate=true;}
   },4200);
 }
 
@@ -995,6 +1048,7 @@ function tryPromotion(n){
   const nb=currentBoss();
   if(nb&&nb!==n)extra=`\n🧑‍💼 এখন আপনার নতুন বস: ${nb.name} (${nb.title}) — ${FLOOR_NAMES[nb.floor]}`;
   if(nb&&UNLOCK[nb.floor]===S.rank)extra+='\n🔓 নতুন তলা খুলে গেল!';
+  if(S.rank>=6&&!S.cabinFloor){buildCabin(nb?nb.floor:4);extra+='\n🏠 বোনাস: আপনার নিজের কেবিন তৈরি হয়েছে — '+FLOOR_NAMES[S.cabinFloor];}
   say(n.name,`অভিনন্দন! আপনি এখন ${RANKS[S.rank]}।\nনতুন বেতন: ${taka(SAL[S.rank])}/মাস\nপ্রমোশন বোনাস: ${taka(bonus)}${extra}`,[]);
   if(S.rank===10)setTimeout(()=>toast('👑 আপনি কোম্পানির CEO! গেম জিতেছেন — চাইলে খেলা চালিয়ে যান।','good'),600);
   save();
@@ -1005,18 +1059,24 @@ const GREET={
   boss:['"এসো। কাজের খবর কী?"','"সময় নষ্ট কোরো না, ফলাফল দেখাও।"'],
   hr:['"কীভাবে সাহায্য করতে পারি?"','"আপনার ক্যারিয়ার নিয়ে কথা বলতে এসেছেন?"'],
   coworker:['"আরে, কেমন চলছে?"','"চা খাবে?"'],
-  chairman:['"ভবিষ্যৎ নিয়ে ভাবছি, তোমার মত শোনা দরকার।"']
+  chairman:['"ভবিষ্যৎ নিয়ে ভাবছি, তোমার মত শোনা দরকার।"'],
+  rival:['"হুম... তুমি এখানে? সাবধানে হাঁটো।"','"আজ অফিসে ষড়যন্ত্রের হাওয়াটা কেমন বইছে!"']
 };
 function talk(n){
   const ch=[];const m=S.mission,st=m&&m.steps[m.idx];
   if(st&&st.kind==='npc'&&st.ref===n.id){
     if(st.politics)ch.push({t:'📌 মিশন: তেল মারুন 🛢️',f:()=>flatter(n,()=>completeStep(),true)});
+    else if(st.secret){
+      if(m.idx===0)ch.push({t:'🔎 গোপন ফাইল চুরি করুন',f:()=>{say(n.name,'ব্যাগে ফাইলটা ঢুকিয়ে দিলেন... কেউ দেখেনি! 🕵️',[]);completeStep();}});
+      else ch.push({t:'⚔️ ফাঁদ পাতুন — বসকে সব জানিয়ে দিন',f:()=>{applyFx({boss:15,rep:4,trust:-10});say(n.name,'প্ল্যান উল্টে গেল! বস প্রমাণ দেখে হতবাক — রাইভাল এবার আপনার কবজিতে।\nবসের আস্থা +১৫ · সুনাম +৪ · কলিগের আস্থা −১০',[]);completeStep();}},{t:'🕊️ ফাইল ফেরত দিন — ক্ষমা করে দিন',f:()=>{applyFx({trust:10,rep:5,boss:-6});say(n.name,'ফাইল ফেরত পেয়ে রাইভাল অবাক! অফিসে আপনার সম্মান বাড়ল, তবে বস একটু সন্দেহী।\nকলিগের আস্থা +১০ · সুনাম +৫ · বসের আস্থা −৬',[]);completeStep();}});
+    }
     else ch.push({t:'📄 বন্দনা-রিপোর্ট জমা দিন',f:()=>{say(n.name,'আহা! কী সুন্দর বন্দনা-রিপোর্ট! 😍 পড়তে পড়তে চোখে জল এসে গেল!',[]);completeStep();}});
   }
   if(n.role==='boss'){
     if(n===currentBoss()){
       if(!S.mission)ch.push({t:'📋 নতুন মিশন নিন',f:()=>{newMission();const mm=S.mission;say(n.name,`নতুন মিশন: ${mm.title}\n${mm.desc}\nপুরস্কার: ${fxText(mm.reward)}`,[]);}});
       else ch.push({t:'📋 মিশনের অবস্থা',f:()=>say(n.name,`চলমান: ${S.mission.title}\nএখনকার ধাপ: ${S.mission.steps[S.mission.idx].label}`,[])});
+      ch.push({t:'🎤 বসের সঙ্গে মিটিং — প্রমোশন কুইজ',f:()=>bossMeeting(n)});
     }
     ch.push({t:'💬 বসের সাথে আলাপ করুন',f:()=>chat(n)});
     ch.push({t:'☕ কফি অফার করুন (৳৩০০)',f:()=>{if(S.money>=300){S.money-=300;S.boss=clamp(S.boss+4,0,100);say(n.name,'"ধন্যবাদ, চমৎকার কফি।"\nবসের আস্থা +৪',[]);}else say(n.name,'পর্যাপ্ত টাকা নেই।',[]);}});
@@ -1026,6 +1086,10 @@ function talk(n){
     ch.push({t:'🎓 ট্রেনিং কোর্স (৳৫,০০০) → XP +৫০',f:()=>{if(S.money>=5000){S.money-=5000;applyFx({xp:50,rep:2});say(n.name,'কোর্স সম্পন্ন!\nXP +৫০ · সুনাম +২',[]);}else say(n.name,'পর্যাপ্ত টাকা নেই।',[]);}});
   }else if(n.role==='chairman'){
     ch.push({t:'💼 কৌশলগত আলোচনা',f:()=>chat(n)});
+  }else if(n.role==='rival'){
+    ch.push({t:'🗡️ ষড়যন্ত্রে যোগ দিন',f:()=>{applyFx({trust:-8,boss:12,oil:2});SFX.play('ok');say(n.name,'"হে হে... এবার বসের চোখে আপনি দানব!"\nবসের আস্থা +১২ · কলিগের আস্থা −৮ · তেল +২',[]);save();}});
+    ch.push({t:'🤝 জোট গড়ুন',f:()=>{applyFx({trust:6,boss:-4,rep:1});SFX.play('ok');say(n.name,'"চলো, একসাথে অফিস চালাবো!"\nকলিগের আস্থা +৬ · বসের আস্থা −৪',[]);save();}});
+    if(!S.mission)ch.push({t:'🎭 গোপন মিশন নিন',f:secretMission(n)});
   }else{
     ch.push({t:'💬 গল্প করুন',f:()=>chat(n)});
     ch.push({t:'☕ চা অফার করুন (৳১০০)',f:()=>{if(S.money>=100){S.money-=100;S.trust=clamp(S.trust+3,0,100);say(n.name,'"আহ্‌, ধন্যবাদ!"\nকলিগদের আস্থা +৩',[]);}else say(n.name,'পর্যাপ্ত টাকা নেই।',[]);}});
@@ -1035,6 +1099,138 @@ function talk(n){
   say(`${n.name} — ${n.title}`,pick(GREET[n.role]||GREET.coworker),ch);
 }
 
+/* ================= কেবিন · ওয়ারড্রোব · মেনু ================= */
+let CABIN_G=null;
+function removeCabin(){
+  if(!CABIN_G)return;
+  if(CABIN_G.parent)CABIN_G.parent.remove(CABIN_G);
+  for(let i=STATIONS.length-1;i>=0;i--)if(STATIONS[i].id.startsWith('cabin_'))STATIONS.splice(i,1);
+  CABIN_G=null;
+}
+function buildCabin(fi){
+  if(CABIN_G)return;
+  const c=floors[fi];
+  CABIN_G=new THREE.Group();c.g.add(CABIN_G);
+  const rug=new THREE.Mesh(new THREE.PlaneGeometry(7,5.6),new THREE.MeshStandardMaterial({map:canvasTex(128,128,(g,w,h)=>noiseFill(g,w,h,'#5a4a6f',26),3,2),roughness:.9}));
+  rug.rotation.x=-Math.PI/2;rug.position.set(15,0.04,7.5);rug.receiveShadow=true;CABIN_G.add(rug);
+  const dk=new THREE.Mesh(new THREE.BoxGeometry(2.6,0.12,1.2),mats.wood2);dk.position.set(15,0.78,9.6);dk.castShadow=true;CABIN_G.add(dk);
+  const ch=new THREE.Mesh(new THREE.BoxGeometry(.6,.5,.6),mats.leather);ch.position.set(15,0.45,10.5);CABIN_G.add(ch);
+  const wd=new THREE.Mesh(new THREE.BoxGeometry(1.4,2.0,0.7),mats.dark);wd.position.set(12.4,1.0,5.2);wd.castShadow=true;CABIN_G.add(wd);
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(.9,.85,.9),mats.fabric2);arm.position.set(17.6,.45,5.4);arm.castShadow=true;CABIN_G.add(arm);
+  const dl=label('আপনার কেবিন 🏢','ওয়ারড্রোব · আরাম-চেয়ার');dl.position.set(15,2.6,9.6);CABIN_G.add(dl);
+  plant(c,18.6,10.4);
+  c.col.push({x1:13.7,x2:16.3,z1:9.0,z2:10.2},{x1:12.4,x2:13.2,z1:4.85,z2:5.6});
+  STATIONS.push({id:'cabin_ward',floor:fi,x:12.4,z:6.4,label:'ওয়ারড্রোব',menu:'wardrobe'});
+  STATIONS.push({id:'cabin_rest',floor:fi,x:17.6,z:6.5,label:'আরাম-চেয়ার',menu:'rest'});
+  S.cabinFloor=fi;
+}
+function openMenu(k){
+  if(k==='canteen')canteenMenu();
+  else if(k==='garden')gardenMenu();
+  else if(k==='wardrobe')wardrobeMenu();
+  else if(k==='rest')restMenu();
+  else if(k==='ceo')ceoMenu();
+}
+function buyFood(nm,cost,en,msg){
+  if(S.money<cost){say('🍽️ ক্যান্টিন','টাকা যথেষ্ট নেই! পকেট দেখে আসুন।',[]);return;}
+  S.money-=cost;S.energy=clamp(S.energy+en,0,100);SFX.play('kaching');save();
+  say('🍽️ ক্যান্টিন',msg+'\n'+nm+' — ৳'+bn(cost)+' · এনার্জি +'+bn(en),[]);
+}
+function canteenMenu(){
+  say('🍽️ ক্যান্টিন কাউন্টার','আজ কী নেবেন? এনার্জি বাড়ে, খরচ হয় টাকা।',[
+    {t:'☕ কফি — ৳৫০ (এনার্জি +২৫)',f:()=>buyFood('কফি',50,25,'গরম কফির গন্ধে মাথা পরিষ্কার!')},
+    {t:'🍵 চা — ৳২০ (এনার্জি +১২)',f:()=>buyFood('চা',20,12,'এক ঢোক চায়ে ক্লান্তি কমলো।')},
+    {t:'🍛 ভাত-মাছ — ৳১২০ (এনার্জি +৪৫)',f:()=>buyFood('ভাত-মাছ',120,45,'পেট পুরো ভরা! এখন যেকোনো কাজ সামলাবেন।')},
+    {t:'💬 কলিগদের সঙ্গে আড্ডা — ফ্রি',f:()=>{applyFx({trust:2});S.energy=clamp(S.energy+8,0,100);SFX.play('pop');save();say('🍽️ ক্যান্টিন','গল্পে গল্পে অফিসের সব খবর জমা হলো! কলিগের আস্থা +২ · এনার্জি +৮',[]);}},
+    {t:'🎂 কলিগদের ট্রিট — ৳৩০০ (আস্থা +৫)',f:()=>{
+      if(S.money<300){say('🍽️ ক্যান্টিন','টাকা যথেষ্ট নেই!',[]);return;}
+      S.money-=300;applyFx({trust:5,rep:1});SFX.play('kaching');save();
+      say('🍽️ ক্যান্টিন','সবাই মিষ্টি নিয়ে খুশি! কলিগের আস্থা +৫ · সুনাম +১',[]);}}
+  ]);
+}
+function gardenMenu(){
+  S.energy=clamp(S.energy+15,0,100);applyFx({rep:1});SFX.play('pop');save();
+  say('🌿 ছাদ-বাগান','নিচে পুরো শহর বিস্তৃত... গাছের ছায়ায় দাঁড়িয়ে গভীর শ্বাস নিলেন।\nএনার্জি +১৫ · সুনাম +১',[]);
+}
+let restCd=0;
+function restMenu(){
+  if(performance.now()<restCd){say('😴 আরাম-চেয়ার','এখনই একটু আগে বিশ্রাম নিয়েছেন... পরে আসুন।',[]);return;}
+  restCd=performance.now()+60000;
+  S.energy=clamp(S.energy+45,0,100);SFX.play('pop');save();
+  say('😴 আরাম-চেয়ার','১৫ মিনিটের পাওয়ার-ন্যাপ! এনার্জি +৪৫',[]);
+}
+function wardrobeMenu(){
+  const cur=S.look||DEFAULT_LOOK();
+  const cyc=(v,arr)=>arr[(arr.indexOf(v)+1)%arr.length];
+  const upd=()=>{rebuildPlayer();save();wardrobeMenu();};
+  say('👔 ওয়ারড্রোব','নিজের স্টাইল বদলান — পরিবর্তন সেভ হয়ে যাবে।',[
+    {t:'🎽 জামা বদলান',f:()=>{const l=S.look||DEFAULT_LOOK();l.shirt=cyc(l.shirt,SHIRTS);S.look=l;upd();}},
+    {t:'👖 প্যান্ট বদলান',f:()=>{const l=S.look||DEFAULT_LOOK();l.pants=cyc(l.pants,[0x1e293b,0x0f172a,0x374151,0x334155,0x3f3f46]);S.look=l;upd();}},
+    {t:'💇 চুলের স্টাইল বদলান',f:()=>{const l=S.look||DEFAULT_LOOK();if(l.bald){l.bald=false;}else if(l.longHair){l.longHair=false;l.bald=true;}else{l.longHair=true;}S.look=l;upd();}},
+    {t:'🤓 চশমা '+(cur.glasses?'খুলুন':'পরুন'),f:()=>{const l=S.look||DEFAULT_LOOK();l.glasses=!l.glasses;S.look=l;upd();}},
+    {t:'👔 টাই '+(cur.tie?'খুলুন':'পরুন'),f:()=>{const l=S.look||DEFAULT_LOOK();l.tie=l.tie?null:0xb91c1c;S.look=l;upd();}},
+    {t:'👞 জুতা বদলান',f:()=>{const l=S.look||DEFAULT_LOOK();l.shoe=cyc(l.shoe||0x141414,[0x141414,0x6b4423,0xe5e7eb]);S.look=l;upd();}}
+  ]);
+}
+const MEET_Q=[
+ {q:'প্রজেক্ট দেরিতে আটকে গেছে — আপনার প্রথম কাজ কী?',a:['বসকে সত আপডেট + সমাধানের প্ল্যান','দোষটা ছোট কলিগের ঘাড়ে চাপানো','চুপ করে বসে থাকা'],ok:0},
+ {q:'গুরুত্বপূর্ণ ক্লায়েন্ট হঠাৎ অফিসে এসেছেন — কী করবেন?',a:['লুকিয়ে পর্দার আড়ালে যান','সালাম জানিয়ে চা-পানি দিয়ে বসকে ডাকবেন','ব্যস্ত ভান করে ফোনে কথা বলবেন'],ok:1},
+ {q:'টিমের দুই কলিগের মধ্যে ঝগড়া — আপনার ভূমিকা?',a:['যার সাথে বেশি বন্ধুত্ব, তার পক্ষ নেবো','সরাসরি বসের কাছে অভিযোগ লিখে দেবো','দুজনের কথা শুনে মীমাংসা করাবো'],ok:2},
+ {q:'বস ভুল সিদ্ধান্ত নিচ্ছেন — কী বলবেন?',a:['সবার সামনে চিৎকার করে আপত্তি','একা-মিলে ভদ্রভাবে ঝুঁকির কথা জানাবো','মাথা নাড়বো, ভেতরে ভেতরে কাঁদবেন'],ok:1},
+ {q:'নতুন ইন্টার্ন সব সময় ভুল করছে — কী করবেন?',a:['সবার সামনে বকা দেবেন','ধৈর্য নিয়ে শিখিয়ে দেবেন','তার কাজ নিজে করে ফেলবেন'],ok:1}
+];
+function bossMeeting(n){
+  if(S.lastMeet===S.month){say(n.name,'এই মাসের পারফরম্যান্স মিটিং শেষ। পরের মাসে আবার আসুন। 📅',[]);return;}
+  S.lastMeet=S.month;
+  let qi=0,score=0;const qs=[...MEET_Q].sort(()=>Math.random()-.5).slice(0,3);
+  const ask=()=>{
+    if(qi>=3){
+      let fx,txt;
+      if(score===3){fx={rep:10,xp:50,boss:8};txt='চমৎকার মিটিং! আপনার উত্তরে বস মুগ্ধ — প্রমোশনের পথ মসৃণ!';}
+      else if(score===2){fx={rep:5,xp:30,boss:5};txt='ভালো মিটিং — বসের নজরে পড়লেন!';}
+      else{fx={xp:10,boss:-3};txt='উত্তরগুলো দুর্বল ছিল... বস হতাশ। পরের মাসে আবার চেষ্টা করুন।';}
+      applyFx(fx);save();say(n.name,txt+'\n'+fxText(fx),[]);
+      return;
+    }
+    const Q=qs[qi];
+    say('🎤 মিটিং — প্রশ্ন '+bn(qi+1)+'/৩',Q.q,Q.a.map((t,i)=>({t,f:()=>{if(i===Q.ok){score++;SFX.play('pop');}else SFX.play('honk');qi++;ask();}})));
+  };
+  say(n.name,'আজ আপনার পারফরম্যান্স মিটিং। ৩টি প্রশ্নের সত উত্তর দিন — সাফল্যে প্রমোশনের সুযোগ বাড়বে!',[]);ask();
+}
+function secretMission(riv){
+  return ()=>{
+    const cands=NPCS.filter(x=>x.floor===riv.floor&&x.role==='coworker'&&x.gen);
+    const tg=pick(cands.length?cands:NPCS.filter(x=>x.role==='coworker'&&x.id!==riv.id));
+    if(!tg){say(riv.name,'আজের মতো কিউ নেই... পরে দেখব।',[]);return;}
+    S.mission={title:'গোপন মিশন: ফাইল-চুরি',desc:riv.name+'-এর প্ল্যান: '+tg.name+'-এর ডেস্ক থেকে গোপন ফাইল নিয়ে '+riv.name+'-কে দিন।',steps:[{kind:'npc',ref:tg.id,secret:true,label:tg.name+'-এর কাছ থেকে গোপন ফাইল সংগ্রহ করুন 🔎'},{kind:'npc',ref:riv.id,secret:true,label:'ফাইল '+riv.name+'-কে দিন — সিদ্ধান্ত আপনার!'}],idx:0,reward:{xp:45,money:2500,boss:6,rep:-2}};
+    updateMarker();save();
+    say(riv.name,'গোপন মিশন! '+tg.name+'-এর ডেস্কের ফাইল এনে দিন। পুরস্কার: XP +৪৫ · ৳২,৫০০',[]);
+  };
+}
+function ceoMenu(){
+  if(S.rank<10){say('🏢 বোর্ড-রুম','এই টেবিল শুধুমাত্র CEO-র জন্য। আগে পদোন্নতির সিঁড়ি বেয়ে উঠুন! (এখন: '+RANKS[S.rank]+')',[]);return;}
+  say('👑 CEO ড্যাশবোর্ড','কোম্পানি আপনার হাতে। শাখা: '+bn(S.branches||0)+'টি · প্রতি মাসে শাখা-আয় ৳'+bn((S.branches||0)*20000),[
+    {t:'👔 নতুন কর্মী নিয়োগ — ৳৫০,০০০',f:()=>{
+      if(S.money<50000){say('👑 CEO ড্যাশবোর্ড','ট্রেজারিতে টাকা নেই!',[]);return;}
+      S.money-=50000;const fi=4+Math.floor(Math.random()*5),dept=FLOORS_CFG[fi].dept;
+      genNPC(fi,dept,1);SFX.play('kaching');save();
+      say('👑 CEO ড্যাশবোর্ড','নতুন কর্মী নিয়োগ হলো — '+FLOOR_NAMES[fi]+' ('+dept+')। খরচ ৳৫০,০০০',[]);}},
+    {t:'📤 একজন কর্মী বরখাস্ত',f:()=>{
+      const cands=NPCS.filter(n=>n.gen&&n.role==='coworker'&&n.id.startsWith('g'));
+      if(!cands.length){say('👑 CEO ড্যাশবোর্ড','বরখাস্তযোগ্য কেউ নেই!',[]);return;}
+      const n=pick(cands);
+      floors[n.floor].g.remove(n.mesh);
+      const ci=floors[n.floor].col.indexOf(n.colRef);if(ci>=0)floors[n.floor].col.splice(ci,1);
+      const ni=NPCS.indexOf(n);if(ni>=0)NPCS.splice(ni,1);
+      if(S.mission){S.mission=null;toast('গোপন মিশন বাতিল (কর্মী চলে গেছেন)');updateMarker();}
+      applyFx({rep:-2,trust:-4});SFX.play('honk');save();
+      say('👑 CEO ড্যাশবোর্ড',n.name+'-কে বরখাস্ত করা হলো। অফিসে ফিসফাস চলছে... (সুনাম −২)',[]);}},
+    {t:'🏢 নতুন শাখা খুলুন — ৳৫,০০,০০০',f:()=>{
+      if(S.money<500000){say('👑 CEO ড্যাশবোর্ড','৫ লাখ টাকা নেই! আগে কেশ জমান।',[]);return;}
+      S.money-=500000;S.branches=(S.branches||0)+1;SFX.play('fanfare');save();
+      say('👑 CEO ড্যাশবোর্ড','নতুন শাখা খোলা হলো! মোট শাখা: '+bn(S.branches)+' — প্রতি মাসে বাড়তি আয় ৳'+bn(S.branches*20000),[]);}}
+  ]);
+}
 /* ================= মার্কার ================= */
 const marker=new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,4.5,24,1,true),
   new THREE.MeshBasicMaterial({color:0x22d3ee,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
@@ -1043,7 +1239,9 @@ function currentTarget(){
   if(m){
     const st=m.steps[m.idx];
     if(st.kind==='station'){const s=STATIONS.find(x=>x.id===st.ref);return{floor:s.floor,x:s.x,z:s.z,text:st.label};}
-    const n=NPCS.find(x=>x.id===st.ref);return{floor:n.floor,x:n.x,z:n.z,text:st.label};
+    const n=NPCS.find(x=>x.id===st.ref);
+    if(!n){S.mission=null;const b=currentBoss();return{floor:b.floor,x:b.x,z:b.z,text:'\u09ae\u09bf\u09b6\u09a8\u09c7\u09b0 \u0995\u09b0\u09cd\u09ae\u09c0 \u0986\u09b0 \u09a8\u09c7\u0987 \u2014 \u09ac\u09b8\u09c7\u09b0 \u0995\u09be\u099b \u09a5\u09c7\u0995\u09c7 \u09a8\u09a4\u09c1\u09a8 \u09ae\u09bf\u09b6\u09a8 \u09a8\u09bf\u09a8'};}
+    return{floor:n.floor,x:n.x,z:n.z,text:st.label};
   }
   const b=currentBoss();return{floor:b.floor,x:b.x,z:b.z+3,text:`${b.name}-এর কাছ থেকে নতুন মিশন নিন (${b.title})`};
 }
@@ -1055,8 +1253,9 @@ function updateMarker(){
 /* ================= বেতন ================= */
 function payday(){
   const sal=SAL[S.rank],bonus=S.rep>=50?Math.round(sal*(S.rep-40)/200):0,cost=Math.round(sal*0.35);
-  S.money+=sal+bonus-cost;S.month++;SFX.play('kaching');
-  toast(`💵 বেতন ${taka(sal)}${bonus?` + বোনাস ${taka(bonus)}`:''} − জীবনযাত্রার খরচ ${taka(cost)}`,'good');save();
+  const bInc=(S.branches||0)*20000;
+  S.money+=sal+bonus+bInc-cost;S.month++;SFX.play('kaching');
+  toast(`💵 বেতন ${taka(sal)}${bonus?` + বোনাস ${taka(bonus)}`:''}${bInc?` + \u09b6\u09be\u0996\u09be-\u0986\u09df ${taka(bInc)}`:''} − জীবনযাত্রার খরচ ${taka(cost)}`,'good');save();
 }
 
 /* ================= ইনপুট ================= */
@@ -1080,6 +1279,7 @@ addEventListener('keydown',e=>{
     if(cur.type==='npc')talk(cur.n);
     else if(cur.type==='door')toggleDoor();
     else if(cur.type==='elev'){if(canGo(P.floor+1))go(P.floor+1);else toast(P.floor>=NF-1?'এটাই সর্বোচ্চ তলা':'🔒 ওই তলার জন্য আরও উঁচু পদ দরকার','bad');}
+    else if(cur.type==='station'&&cur.s&&cur.s.menu)openMenu(cur.s.menu);
   }
   if(e.code==='KeyQ'&&cur&&cur.type==='elev'){if(canGo(P.floor-1))go(P.floor-1);}
 });
@@ -1127,6 +1327,7 @@ $('tE').addEventListener('pointerdown',e=>{
     if(cur.type==='npc')talk(cur.n);
     else if(cur.type==='door')toggleDoor();
     else if(cur.type==='elev'){if(canGo(P.floor+1))go(P.floor+1);else toast(P.floor>=NF-1?'এটাই সর্বোচ্চ তলা':'🔒 ওই তলার জন্য আরও উঁচু পদ দরকার','bad');}
+    else if(cur.type==='station'&&cur.s&&cur.s.menu)openMenu(cur.s.menu);
   }
 });
 const tERelease=()=>{keys.KeyE=false;};
@@ -1185,7 +1386,7 @@ function movePlayer(dt){
     if(len>0){
       dx/=len;dz/=len;moving=true;
       const run=runTog||keys.ShiftLeft||keys.ShiftRight;
-      let rem=Math.min(dt,0.4)*(run?6.5:3.6);
+      let rem=Math.min(dt,0.4)*(run?6.5:3.6)*(0.55+0.45*S.energy/100);
       do{const st=Math.min(rem,0.2);tryMove(dx*st,dz*st);rem-=st;}while(rem>0.001);
       targetRot=Math.atan2(dx,dz);
       walkPh+=dt*(run?11:8);
@@ -1279,7 +1480,7 @@ function animNPCs(dt,t){
       n.bt2=(n.bt2||0)-dt;
       if(n.bt2<=0){
         n.bt2=3.2;n.li=(n.li+1)%FLAT_LINES.length;
-        n.bubble.material.map=bubbleTex(FLAT_LINES[n.li]);n.bubble.material.needsUpdate=true;
+        n.bubble.material.map=bubbleTex(n.role==='rival'?RIVAL_LINES:FLAT_LINES)[n.li];n.bubble.material.needsUpdate=true;
       }
     }else{
       set(u.legL,0);set(u.legR,0);set(u.armL,0);set(u.armR,0);
@@ -1318,15 +1519,17 @@ function interact(dt){
     const s=STATIONS.find(x=>x.id===st.ref);
     if(s&&s.floor===P.floor){const d=Math.hypot(P.x-s.x,P.z-s.z);if(d<1.8&&d-1<best){cur={type:'station',s,st};}}
   }
+  if(!st&&!cur){for(const s of STATIONS){if(!s.menu||s.floor!==P.floor)continue;const d=Math.hypot(P.x-s.x,P.z-s.z);if(d<2.1){cur={type:'station',s};break;}}}
   let txt='';
   if(cur){
     if(cur.type==='elev')txt=`🛗 E: ওপরে ▲ · Q: নিচে ▼${P.floor===NF-1?' (এটাই সর্বোচ্চ তলা)':''}`;
     else if(cur.type==='door')txt='E — অফিসের বাইরে যান 🚶';
     else if(cur.type==='npc')txt=`E — ${cur.n.name}-এর সাথে কথা বলুন`;
+    else if(cur.s&&cur.s.menu)txt=`E — ${cur.s.label} খুলুন`;
     else txt=`E ধরে রাখুন — ${cur.st.label}`;
   }
   promptEl.style.display=txt?'block':'none';promptEl.textContent=txt;
-  if(cur&&cur.type==='station'&&keys.KeyE){
+  if(cur&&cur.type==='station'&&cur.st&&keys.KeyE){
     holdT+=dt;typeT-=dt;if(typeT<=0){typeT=0.11;SFX.play('type');}
     holdbar.style.display='block';holdbar.firstChild.style.width=clamp(holdT/cur.st.hold,0,1)*100+'%';
     if(holdT>=cur.st.hold){holdT=0;keys.KeyE=false;holdbar.style.display='none';completeStep();}
@@ -1358,6 +1561,9 @@ function loop(now){
       const st=S.mission.steps[S.mission.idx];
       if(st&&st.kind==='npc'){const nn=NPCS.find(x=>x.id===st.ref);if(nn){marker.position.x=nn.x;marker.position.z=nn.z;TARGET.x=nn.x;TARGET.z=nn.z;}}
     }
+    S.energy=clamp(S.energy-dt*0.12,0,100);
+    if(S.energy<12&&!S.lowWarn){S.lowWarn=true;toast('\ud83d\ude35 \u098f\u09a8\u09be\u09b0\u09cd\u099c\u09bf \u09aa\u09cd\u09b0\u09be\u09af\u09bc \u09b6\u09c7\u09b7! \u0995\u09cd\u09af\u09be\u09a8\u09cd\u099f\u09bf\u09a8\u09c7 (\u09e7\u09ae \u09a4\u09b2\u09be, \u09aa\u09c2\u09b0\u09cd\u09ac \u09aa\u09be\u09b6) \u0996\u09c7\u09af\u09bc\u09c7 \u09a8\u09bf\u09a8','bad');}
+    if(S.energy>25)S.lowWarn=false;
     if(!dialogOpen){S.monthT+=dt;if(S.monthT>=MONTH_SEC){S.monthT=0;payday();}}
     marker.material.opacity=0.28+Math.sin(t*3)*0.1;marker.rotation.y+=dt;
     sun.position.set(P.x+15,(P.outside?NF*H/2:P.floor*H)+25,P.z+10);sun.target.position.set(P.x,P.outside?0:P.floor*H,P.z);
@@ -1369,11 +1575,12 @@ function loop(now){
 /* ================= শুরু ================= */
 function begin(){
   $('start').style.display='none';running=true;SFX.init();SFX.play('boing');
+  if(S.cabinFloor!=null)buildCabin(S.cabinFloor);
   setFloor(P.floor,false);setOutside(P.outside);hud();
   toast(P.outside?'🏢 সামনের দরজায় E চেপে অফিসে ঢুকুন — লিফটে চড়ে ২য় তলায় যান':'🏢 স্বাগতম! লিফটে চড়ে আপনার বসের কাছ থেকে মিশন নিন।');
   try{const p=canvas.requestPointerLock();if(p&&p.catch)p.catch(()=>{});}catch(e){}
 }
-$('btnNew').onclick=()=>{S=newState();Object.assign(P,{x:-2,z:20,floor:0,outside:true});yaw=Math.PI*0.85;begin();};
+$('btnNew').onclick=()=>{removeCabin();S=newState();Object.assign(P,{x:-2,z:20,floor:0,outside:true});yaw=Math.PI*0.85;rebuildPlayer();begin();};
 if(localStorage.getItem(KEY)){$('btnCont').style.display='inline-block';}
 $('btnCont').onclick=()=>{if(load())begin();};
 setFloor(0,false);
